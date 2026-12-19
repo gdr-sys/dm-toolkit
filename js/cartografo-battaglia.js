@@ -30,7 +30,12 @@ const CartoBattaglia = (() => {
     'terreno-ciottolato', 'terreno-erba', 'terreno-erba-secca', 'terreno-fango', 'terreno-legno', 'terreno-pietra', 'terreno-terra', 'tesoro',
     'tronco-caduto',
     // Deserto, neve e carrozza (generati con ChatGPT il 2026-11-22)
-    'cactus-1', 'cactus-2', 'cactus-3', 'palma-1', 'palma-2', 'roccia-arenaria', 'rotolacampo', 'teschio', 'sassi-deserto', 'pino-neve-1', 'pino-neve-2', 'pino-neve-3', 'albero-spoglio-neve', 'cespuglio-neve', 'masso-neve', 'stagno-ghiacciato', 'cumulo-neve', 'legna-neve', 'carrozza', 'carrozza-cavalli', 'cavalli', 'terreno-sabbia', 'terreno-neve', 'terreno-neve-calpestata'];
+    'cactus-1', 'cactus-2', 'cactus-3', 'palma-1', 'palma-2', 'roccia-arenaria', 'rotolacampo', 'teschio', 'sassi-deserto', 'pino-neve-1', 'pino-neve-2', 'pino-neve-3', 'albero-spoglio-neve', 'cespuglio-neve', 'masso-neve', 'stagno-ghiacciato', 'cumulo-neve', 'legna-neve', 'carrozza', 'carrozza-cavalli', 'cavalli', 'terreno-sabbia', 'terreno-neve', 'terreno-neve-calpestata',
+    // Nave e castello (generati con Gemini il 2026-12-19)
+    'albero-maestro', 'timone', 'cannone', 'boccaporto', 'argano', 'palle-cannone', 'passerella', 'scala-corda', 'assi-rotte',
+    'trono', 'colonna', 'armatura', 'candelabro', 'tappeto-rosso', 'fonte', 'panca-chiesa', 'stendardo', 'tavolo-banchetto',
+    'carrello', 'binario', 'puntello', 'minerale', 'attrezzi', 'grata', 'scarico', 'passerella-legno', 'rifiuti',
+    'tetto-tegole', 'tetto-ardesia', 'tetto-scandole', 'torretta', 'lampione', 'carretto', 'panni-stesi', 'tendone', 'botte-pioggia'];
 
   /* ── Immagini: si leggono una volta come data URL, cosi' finiscono dentro l'SVG ── */
   const _img = {};
@@ -106,7 +111,7 @@ const CartoBattaglia = (() => {
     neve: { 'terreno-erba': 'terreno-neve', 'terreno-erba-secca': 'gen-neve-calpestata', 'terreno-terra': 'terreno-neve-calpestata', 'terreno-fango': 'gen-neve-calpestata' },
     fango: { 'terreno-erba': 'terreno-fango', 'terreno-fango': 'terreno-erba-secca' },
   };
-  const AL_CHIUSO = ['caverna', 'cripta', 'locanda'];
+  const AL_CHIUSO = ['caverna', 'cripta', 'locanda', 'nave', 'castello', 'miniera', 'fogne'];
   // Spezza una linea nei tratti dove "tieni" e' vero: i pezzi non si ricollegano sopra l'acqua
   const spezza = (l, tieni) => {
     const out = []; let cur = [];
@@ -568,10 +573,10 @@ const CartoBattaglia = (() => {
     /* ── Vegetazione fitta: altri alberi lungo i bordi, lontano da acqua, strade e oggetti ── */
     const inAcqua = (u, w, rr = 0) => zone.acqua.some((f) => f(u, w) || (rr && (f(u + rr, w) || f(u - rr, w) || f(u, w + rr) || f(u, w - rr))));
     const inStrada = (u, w) => zone.strada.some((f) => f(u, w));
-    if (!chiuso && VEG > 1 && !['mercato', 'porto', 'cimitero'].includes(scelta)) bosco((u, w) => (u < 3 || w < 3 || u > cols - 3 || w > rows - 3) && !inAcqua(u, w, 1.2) && !inStrada(u, w), 0.5, bioma === 'neve' ? 0.8 : 0.45);
+    if (!chiuso && VEG > 1 && !['mercato', 'porto', 'cimitero', 'citta'].includes(scelta)) bosco((u, w) => (u < 3 || w < 3 || u > cols - 3 || w > rows - 3) && !inAcqua(u, w, 1.2) && !inStrada(u, w), 0.5, bioma === 'neve' ? 0.8 : 0.45);
 
     /* ── Oggetti aggiunti a mano (menu "Aggiungi"): mai in acqua, in strada o fuori dalle stanze ── */
-    const ambiente = scelta === 'caverna' ? 'grotta' : chiuso ? 'chiuso' : 'aperto';
+    const ambiente = scelta === 'caverna' || scelta === 'miniera' ? 'grotta' : chiuso ? 'chiuso' : 'aperto';
     const dentroOk = (u, w, rr) => {
       if (celleOk) return [[0, 0], [rr, 0], [-rr, 0], [0, rr], [0, -rr]].every(([a, b]) => celleOk(u + a, w + b));
       if (interno) return interno(u, w, rr);
@@ -604,7 +609,7 @@ const CartoBattaglia = (() => {
     const posa = (strato, nomeS, u, w, lato, rot, rr) => { L[strato] += spr(nomeS, u, w, lato, rot); occupa(u, w, rr); };
     // Un carro sta sulla strada, girato come la strada; se non ci sono strade, in uno spiazzo
     const suStrada = (rr) => {
-      for (const l of re.shuffle(strade.slice())) for (let t = 0; t < 40; t++) {
+      for (const l of re.shuffle(strade.filter((x) => x.length > 4))) for (let t = 0; t < 40; t++) {
         const i = re.int(2, l.length - 3), [u, w] = l[i], [u2, w2] = l[i + 1];
         if (u < 2 || w < 2 || u > cols - 2 || w > rows - 2 || !posOk(u, w, rr, true)) continue;
         return prendi([u, w, Math.atan2(w2 - w, u2 - u) * 180 / Math.PI], rr);
@@ -624,12 +629,12 @@ const CartoBattaglia = (() => {
       pozzo: { dove: ['aperto'], f: () => { const p = trova(1.1); if (!p) return; posa('sopra', 'pozzo', p[0], p[1], 1.7, 0, 1.1); segna(p[0] + 1.3, p[1], 'Pozzo', 'Profondo 10 metri; la corda regge una persona.'); } },
       lapidi: { dove: ['aperto'], f: () => { const p = trova(2.4); if (!p) return; const rot = re.range(-20, 20); occupa(p[0], p[1], 2.4); for (let i = 0; i < 5; i++) { const u = p[0] + (i % 3 - 1) * 1.5 + re.range(-0.2, 0.2), w = p[1] + (i < 3 ? -0.9 : 0.9); L.sopra += spr(re.pick(['lapide-1', 'lapide-2', 'lapide-3', 'croce-celtica']), u, w, 1.1, rot + re.range(-12, 12)); } segna(p[0], p[1] - 2, 'Tombe', 'Mezza copertura. La terra è smossa davanti a una di esse.'); } },
       statua: { dove: ['aperto', 'grotta', 'chiuso'], f: () => { const p = trova(0.9); if (!p) return; posa('sopra', scegli(['statua-angelo', 'statua-cavaliere']), p[0], p[1], 1.6, re.range(0, 360), 0.9); segna(p[0] + 1.2, p[1], 'Statua', 'Tre quarti di copertura dietro il basamento.'); } },
-      rovine: { dove: ['aperto', 'grotta', 'chiuso'], f: () => { if (scelta === 'locanda') return; const p = trova(2.2); if (!p) return; occupa(p[0], p[1], 2.2); const a = re.range(0, 360); L.sopra += spr('muretto-rotto', p[0], p[1] - 1, 3, a) + spr('colonna-crollata', p[0] + 0.8, p[1] + 0.9, 2.6, a + re.range(40, 100)) + spr('macerie', p[0] - 1.2, p[1] + 0.8, 1.2, re.range(0, 360)); segna(p[0], p[1] - 2, 'Rovine', 'Muro crollato e colonne: mezza copertura, le macerie sono terreno difficile.'); } },
+      rovine: { dove: ['aperto', 'grotta', 'chiuso'], f: () => { if (scelta === 'locanda' || scelta === 'nave') return; const p = trova(2.2); if (!p) return; occupa(p[0], p[1], 2.2); const a = re.range(0, 360); L.sopra += spr('muretto-rotto', p[0], p[1] - 1, 3, a) + spr('colonna-crollata', p[0] + 0.8, p[1] + 0.9, 2.6, a + re.range(40, 100)) + spr('macerie', p[0] - 1.2, p[1] + 0.8, 1.2, re.range(0, 360)); segna(p[0], p[1] - 2, 'Rovine', 'Muro crollato e colonne: mezza copertura, le macerie sono terreno difficile.'); } },
       casse: { dove: ['aperto', 'grotta', 'chiuso'], f: () => { const p = trova(1.1); if (!p) return; occupa(p[0], p[1], 1.1); for (let i = 0; i < 4; i++) { const a = re.range(0, Math.PI * 2), d = re.range(0, 0.9); L.sopra += spr(re.pick(['cassa', 'barile', 'sacchi', 'cassa', 'botti']), p[0] + Math.cos(a) * d, p[1] + Math.sin(a) * d, re.range(0.75, 1), re.range(0, 360)); } segna(p[0], p[1] - 1.3, 'Casse e barili', 'Mezza copertura. Una cassa rotta sparge la merce: terreno difficile.'); } },
       tesoro: { dove: ['aperto', 'grotta', 'chiuso'], f: () => { const p = trova(0.9); if (!p) return; posa('sopra', 'tesoro', p[0], p[1], 1.3, 0, 0.9); L.sopra += spr('forziere', p[0] + 0.9, p[1] + 0.5, 0.95, re.range(-20, 20)); luce(p[0], p[1], 1.8, '#ffd86b', 0.35); segna(p[0], p[1] - 1.2, 'Tesoro', 'Monete e un forziere chiuso (Scassinare CD 15). Forse è una trappola.'); } },
       ossa: { dove: ['aperto', 'grotta', 'chiuso'], f: () => { const p = trova(1); if (!p) return; occupa(p[0], p[1], 1); L.sotto += spr('scheletro', p[0], p[1], 1.4, re.range(0, 360)) + spr('ossa', p[0] + 1, p[1] + 0.6, 1.1, re.range(0, 360)); segna(p[0], p[1] - 1.2, 'Ossa', 'Qualcuno non ce l\'ha fatta. Ha ancora la borsa.'); } },
       gabbia: { dove: ['aperto', 'grotta', 'chiuso'], f: () => { const p = trova(0.9); if (!p) return; posa('sopra', 'gabbia', p[0], p[1], 1.5, re.pick([0, 90]), 0.9); segna(p[0], p[1] - 1.2, 'Gabbia', 'Dentro c\'è un prigioniero. Il lucchetto si scassina (CD 15).'); } },
-      altare: { dove: ['aperto', 'grotta', 'chiuso'], f: () => { if (scelta === 'locanda') return; const p = trova(1.2); if (!p) return; posa('sopra', 'altare', p[0], p[1], 1.9, re.pick([0, 90, 180, 270]), 1.2); luce(p[0], p[1], 2.4, '#a8e6ff', 0.35); segna(p[0], p[1] - 1.5, 'Altare', 'Un sigillo inciso: chi lo tocca sente una voce.'); } },
+      altare: { dove: ['aperto', 'grotta', 'chiuso'], f: () => { if (scelta === 'locanda' || scelta === 'nave') return; const p = trova(1.2); if (!p) return; posa('sopra', 'altare', p[0], p[1], 1.9, re.pick([0, 90, 180, 270]), 1.2); luce(p[0], p[1], 2.4, '#a8e6ff', 0.35); segna(p[0], p[1] - 1.5, 'Altare', 'Un sigillo inciso: chi lo tocca sente una voce.'); } },
     };
     const aggiunti = [], nonMessi = [], primoAgg = nSpr;
     (Array.isArray(o.elementi) ? o.elementi : []).forEach((k) => {
@@ -651,7 +656,7 @@ const CartoBattaglia = (() => {
       }
       const disegno = sprInfo.filter((q) => q.id >= da).map((q) => q.use).join('');
       if (primo) aggiunti.push({ k, u: primo[0], w: primo[1], rr: primo[2], rot: rotUsata, giro, disegno, vi: viUsato, v: variante });
-      else if (!(scelta === 'locanda' && ['rovine', 'altare'].includes(k))) nonMessi.push(k);
+      else if (!((scelta === 'locanda' || scelta === 'nave') && ['rovine', 'altare'].includes(k))) nonMessi.push(k);
     });
 
     /* ── Copie fatte dal DM con "Duplica": stesso disegno, posto e rotazione propri ── */

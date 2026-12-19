@@ -23,8 +23,11 @@ const CartoCatalogo = (() => {
     porto: [['base', 'Banchina e moli'], ['cala', 'Cala']],
     caverna: [['base', 'Grotte'], ['fiume', 'Fiume sotterraneo'], ['tana', 'Tana']],
     cripta: [['base', 'Cripta'], ['catacombe', 'Catacombe']],
+    nave: [['base', 'Ponte della nave'], ['arrembaggio', 'Arrembaggio']],
+    castello: [['base', 'Sala del trono'], ['tempio', 'Tempio'], ['banchetto', 'Banchetto']],
+    citta: [['base', 'Vicoli'], ['piazzetta', 'Piazzetta']],
   };
-  const AL_CHIUSO = ['caverna', 'cripta', 'locanda'];
+  const AL_CHIUSO = ['caverna', 'cripta', 'locanda', 'nave', 'castello', 'miniera', 'fogne'];
   // [chiave, etichetta, dove ci sta] — gli stessi di ELEMENTI in cartografo-battaglia.js
   const ELEMENTI_BM = [
     ['carro', 'Carro', ['aperto']], ['carrozza', 'Carrozza', ['aperto']], ['rovesciato', 'Carro rovesciato', ['aperto']], ['tenda', 'Tenda', ['aperto']], ['fuoco', 'Fuoco', ['aperto', 'grotta', 'chiuso']],
@@ -93,7 +96,7 @@ const CartoCatalogo = (() => {
       colori: [['colori', 'Colori'], ['notte', 'Notte']],
       opzioni: [
         POPOLO(),
-        { ...S('scena', 'Scena', [['bosco', 'Bosco'], ['ponte', 'Fiume'], ['accampamento', 'Accampamento'], ['rovine', 'Rovine'], ['palude', 'Palude'], ['villaggio', 'Villaggio'], ['mercato', 'Mercato'], ['cimitero', 'Cimitero'], ['porto', 'Porto e costa'], ['caverna', 'Caverna'], ['cripta', 'Cripta'], ['locanda', 'Interno di locanda']], 'bosco'), azzera: ['impianto'] },
+        { ...S('scena', 'Scena', [['bosco', 'Bosco'], ['ponte', 'Fiume'], ['accampamento', 'Accampamento'], ['rovine', 'Rovine'], ['palude', 'Palude'], ['villaggio', 'Villaggio'], ['mercato', 'Mercato'], ['cimitero', 'Cimitero'], ['porto', 'Porto e costa'], ['caverna', 'Caverna'], ['cripta', 'Cripta'], ['locanda', 'Interno di locanda'], ['nave', 'Nave'], ['castello', 'Castello e tempio'], ['miniera', 'Miniera'], ['fogne', 'Fogne'], ['citta', 'Strada di città']], 'bosco'), azzera: ['impianto'] },
         // Variante: dipende dalla scena (dip); in v tutte, per validare quelle salvate
         { ...S('impianto', 'Variante', [['caso', 'A caso']].concat(...Object.values(VARIANTI)), 'caso'), dip: (o) => [['caso', 'A caso']].concat(VARIANTI[o.scena] || []), se: (o) => (VARIANTI[o.scena] || []).length > 1, caso: 'caso' },
         { ...S('terreno', 'Terreno', [['auto', 'Automatico'], ['prato', 'Prato'], ['secco', 'Erba secca'], ['deserto', 'Deserto'], ['neve', 'Neve'], ['fango', 'Fango']], 'auto'), se: (o) => !AL_CHIUSO.includes(o.scena) },
@@ -102,7 +105,7 @@ const CartoCatalogo = (() => {
         S('taglia', 'Quadretti', [['piccola', '17 × 12'], ['media', '24 × 17'], ['grande', '31 × 22']], 'media'),
         S('impagina', 'Impaginazione', [['foglio', 'Foglio A4 intero'], ['scheda', 'Con titolo e legenda']], 'foglio'),
         // Oggetti da aggiungere alla scena (scelta multipla); al chiuso compaiono solo quelli che ci stanno
-        { k: 'elementi', l: 'Aggiungi', m: true, d: [], v: ELEMENTI_BM, dip: (o) => ELEMENTI_BM.filter((e) => e[2].includes(o.scena === 'caverna' ? 'grotta' : AL_CHIUSO.includes(o.scena) ? 'chiuso' : 'aperto') && !(o.scena === 'locanda' && ['rovine', 'altare'].includes(e[0]))) },
+        { k: 'elementi', l: 'Aggiungi', m: true, d: [], v: ELEMENTI_BM, dip: (o) => ELEMENTI_BM.filter((e) => e[2].includes(o.scena === 'caverna' || o.scena === 'miniera' ? 'grotta' : AL_CHIUSO.includes(o.scena) ? 'chiuso' : 'aperto') && !(['locanda', 'nave'].includes(o.scena) && ['rovine', 'altare'].includes(e[0]))) },
         C('griglia', 'Griglia', true, 0.9), C('legenda', 'Numeri e legenda', true, 1),
       ],
     },

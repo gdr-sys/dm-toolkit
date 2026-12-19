@@ -1226,7 +1226,7 @@ const CartoBattagliaScene = (() => {
     return nome;
   };
 
-  return {
+  const scene = {
     accampamento, accampamento_carovana, accampamento_avamposto,
     rovine, rovine_chiostro, rovine_torre,
     palude, palude_capanna,
@@ -1238,4 +1238,8 @@ const CartoBattagliaScene = (() => {
     cripta, cripta_catacombe,
     bosco_bivio, bosco_radura, bosco_ruscello,
   };
+  // Gli strumenti comuni servono anche alle scene degli altri file (cartografo-battaglia-scene-nuove.js).
+  // Non enumerabile: non compare nell'elenco delle scene.
+  Object.defineProperty(scene, '_aiuti', { value: { DUE, deg, blob, via, lineaMorbida, edificio, metti, posto, lanterna, lanterne, merci, bordo, fuori, fuoco, anello, recinto, roccia, _grotta, _sale, _gallerie, _stanze, _costa, _mare } });
+  return scene;
 })();
