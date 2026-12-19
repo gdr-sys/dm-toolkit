@@ -27,6 +27,7 @@ const Cartografo = (() => {
   let _turno = 0;          // una generazione superata da una piu' recente non si mostra
   let _timer = null;
   let _montata = false;
+  let _scontro = false;    // "Battle map da un punto": il prossimo tocco sul regno sceglie il posto dello scontro
   let _contesto = null;    // { mappaId, mappaNome, pinId, nome }: la mappa che si sta creando nasce da un pin
 
   /* ── Stato ── */
@@ -301,6 +302,28 @@ const Cartografo = (() => {
     a.seme = K().seme(); a.nome = '';
     _aggiornaControlli(); _bannerContesto(); genera();
   };
+  // Battle map da un punto del regno: il primo tocco dopo il pulsante sceglie il posto
+  const scontroDaPunto = () => {
+    _scontro = !_scontro;
+    const b = $('carto-scontro'); if (b) b.setAttribute('aria-pressed', String(_scontro));
+    const st = $('carto-stage'); if (st) st.style.cursor = _scontro ? 'crosshair' : 'default';
+    const i = $('carto-info');
+    if (i && _mappa) i.textContent = _scontro ? 'Tocca il punto del regno dove avviene lo scontro.' : '';
+    if (!_scontro) _mostra();
+  };
+  const _battagliaDa = (x, y) => {
+    const L = _mappa.luogo(x, y), popolo = _attuale().opzioni.popolo;
+    _scontro = false;
+    const st = $('carto-stage'); if (st) st.style.cursor = 'default';
+    _ricordaPrecedente();
+    _stato.tipo = 'battaglia';
+    const a = _attuale(), base = { ...a.opzioni };
+    ['pos', 'sposta', 'togli', 'copie', 'tipo', 'varianti'].forEach((d) => delete base[d]);
+    a.opzioni = _opzioniValide('battaglia', { ...base, popolo, elementi: [], ...L.opzioni });
+    a.seme = K().seme(); a.nome = L.nome || ''; _sel = null;
+    _aggiornaControlli(); genera();
+    Toast.show(L.descrizione + ': ecco la sua battle map. “Mappa precedente” ti riporta al regno.', 'info', 6000);
+  };
   const annullaContesto = () => { _contesto = null; _bannerContesto(); _aggiornaControlli(); genera(); };
 
   /* ── Anteprima: spostamento e zoom ── */
@@ -375,7 +398,10 @@ const Cartografo = (() => {
     st.addEventListener('pointerup', (e) => {
       const t = tocco;
       tocco = null;
-      if (t && punti.size === 1 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && typeof CartoRitocchi !== 'undefined' && CartoRitocchi.inAttesa()) {
+      if (t && punti.size === 1 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && _scontro && _mappa && _mappa.luogo) {
+        const b = st.getBoundingClientRect();
+        _battagliaDa((e.clientX - b.left - V.x) / V.s, (e.clientY - b.top - V.y) / V.s);
+      } else if (t && punti.size === 1 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < 8 && typeof CartoRitocchi !== 'undefined' && CartoRitocchi.inAttesa()) {
         const b = st.getBoundingClientRect();
         CartoRitocchi.tocco((e.clientX - b.left - V.x) / V.s, (e.clientY - b.top - V.y) / V.s);
       }
@@ -402,6 +428,7 @@ const Cartografo = (() => {
     _maniglie(m);
     const T = K().TIPI[m.tipo];
     { const bv = $('carto-vtt'), bs = $('carto-stampa'), b4 = $('carto-a4'); if (bv) bv.hidden = !VTT_TIPI.includes(m.tipo); if (bs) bs.hidden = !VTT_TIPI.includes(m.tipo); if (b4) b4.hidden = m.tipo !== 'battaglia'; }
+    { const bs = $('carto-scontro'); _scontro = false; if (bs) { bs.hidden = !(m.tipo === 'regno' && m.luogo); bs.setAttribute('aria-pressed', 'false'); } }
     $('carto-titolo-mappa').textContent = m.nome;
     const n = m.pin.length;
     $('carto-info').textContent = T.nome + ' · ' + _scala(m.larghezzaKm) + ' da un lato all’altro · ' + n + (n === 1 ? ' luogo' : ' luoghi');
@@ -1133,7 +1160,7 @@ const Cartografo = (() => {
       '.carto-strumenti .carto-cambia { gap:6px; padding-left:10px; padding-right:12px; }' +
       '#carto-vista .carto-strumenti svg, #carto-vista .carto-giro svg { display:inline-block; width:18px; height:18px; flex-shrink:0; }' +
       '.carto-strumenti .btn { min-height:40px; min-width:40px; display:inline-flex; align-items:center; justify-content:center; }' +
-      '#carto-sposta[aria-pressed="true"] { background:var(--accent-primary) !important; border-color:var(--accent-primary) !important; color:var(--text-on-accent, #fff) !important; }' +
+      '#carto-sposta[aria-pressed="true"], #carto-scontro[aria-pressed="true"] { background:var(--accent-primary) !important; border-color:var(--accent-primary) !important; color:var(--text-on-accent, #fff) !important; }' +
       '#carto-sposta-barra { position:absolute; left:8px; bottom:8px; right:8px; display:flex; flex-wrap:wrap; align-items:center; gap:4px 10px; width:max-content; max-width:calc(100% - 16px); padding:6px 6px 6px 12px; background:var(--bg-card); color:var(--text-primary); border:1px solid var(--border); border-radius:var(--radius-md); box-shadow:var(--shadow-md); font-size:0.88rem; z-index:2; }' +
       '#carto-sposta-barra[hidden] { display:none; }' +
       '.carto-spunte { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); column-gap:10px; }' +
@@ -1192,6 +1219,7 @@ const Cartografo = (() => {
               '<button type="button" class="btn btn-ghost btn-sm" id="carto-zoom" onclick="Cartografo.zoomReset()" title="Adatta allo spazio">100%</button>' +
               '<button type="button" class="btn btn-ghost btn-icon-sm" onclick="Cartografo.zoom(1.4)" aria-label="Ingrandisci">+</button></div>' +
               '<button type="button" class="btn btn-secondary btn-sm" id="carto-sposta" hidden aria-pressed="false" onclick="Cartografo.spostaRuota()" title="Prendi gli oggetti della mappa per spostarli e ruotarli">Sposta e ruota</button>' +
+              '<button type="button" class="btn btn-secondary btn-sm" id="carto-scontro" hidden aria-pressed="false" onclick="Cartografo.scontroDaPunto()" title="Tocca un punto del regno: si apre la battle map di quel posto, con il suo terreno">Battle map da un punto</button>' +
               '<button type="button" class="btn btn-secondary btn-sm" onclick="Cartografo.ritocca()" title="Rinomina o nascondi i nomi, aggiungi scritte tue">Ritocca</button>' +
               '<button type="button" class="btn btn-primary btn-sm" onclick="Cartografo.apriMettiNelleMappe()">Metti nelle mappe</button>' +
               '<button type="button" class="btn btn-secondary btn-sm" id="carto-png" onclick="Cartografo.scaricaPng()">Scarica PNG</button>' +
@@ -1232,5 +1260,5 @@ const Cartografo = (() => {
     if (!_mappa || typeof CartoRitocchi === 'undefined') return;
     CartoRitocchi.apri({ stato: () => ({ a: _attuale(), mappa: _mappa }), salvaStato: _salva, rigenera: genera });
   };
-  return { strumenti, ritocca, perPin, annullaContesto, apri, nuova, aCaso, _tieniColori, precedente, scegliTipo, zoom, zoomReset, scaricaPng, scaricaSvg, scaricaVtt, stampaScala, stampaA4, _confermaScelta, apriMettiNelleMappe, _confermaMappe, _opzione, _multi, _apri, rimettiACaso, rimettiTutto, spostaRuota, _ruotaSel, _rimettiSel, _duplicaSel, _eliminaSel, _cambiaSel, _nome, _seme, dopoMostra, mappaAttuale };
+  return { strumenti, ritocca, perPin, scontroDaPunto, annullaContesto, apri, nuova, aCaso, _tieniColori, precedente, scegliTipo, zoom, zoomReset, scaricaPng, scaricaSvg, scaricaVtt, stampaScala, stampaA4, _confermaScelta, apriMettiNelleMappe, _confermaMappe, _opzione, _multi, _apri, rimettiACaso, rimettiTutto, spostaRuota, _ruotaSel, _rimettiSel, _duplicaSel, _eliminaSel, _cambiaSel, _nome, _seme, dopoMostra, mappaAttuale };
 })();

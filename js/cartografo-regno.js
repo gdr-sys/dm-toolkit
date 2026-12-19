@@ -879,7 +879,36 @@ const CartoRegno = (() => {
       .concat(regni.filter((g) => g.celle > 40).map((g) => ({ x: g.x, y: g.y - 30, label: g.nome, sottotipo: '', note: 'Capitale: ' + g.capitale + '. I confini seguono monti e fiumi.' })));
 
     const svg = M.apri(W, H, A ? M.PALETTE.atlante : M.PALETTE.cartografo, o.seme) + s + (o.nomi === false ? '' : testi) + rosa + cornice + scala + '</svg>';
-    return { nome, pin, W, H, larghezzaKm: W * kmPx, svg };
+    // Che posto e' un punto della mappa (in pixel): serve a "Battle map da un punto" nel Cartografo.
+    // Risponde con le opzioni della battle map adatta e una frase per il master.
+    const luogo = (x, y) => {
+      const q = eIn(x, y), km = (px) => Math.max(1, Math.round(px * kmPx));
+      const vicina = citta.map((c) => [c, M.dist([c.x, c.y], [x, y])]).sort((a, b) => a[1] - b[1])[0];
+      const presso = vicina ? (vicina[1] < 26 ? ' a ' + vicina[0].nome : ' a ' + km(vicina[1]) + ' km da ' + vicina[0].nome) : '';
+      const verso = vicina ? ', verso ' + vicina[0].nome : ''; // per il titolo della battle map
+      const dStrada = strade.length ? Math.min(...strade.map((s) => M.distLinea([x, y], s.linea))) : Infinity;
+      const dFiume = fiumi.length ? Math.min(...fiumi.map((f) => M.distLinea([x, y], f))) : Infinity;
+      const dNot = notevoli.length ? Math.min(...notevoli.map((c) => M.dist([c.x, c.y], [x, y]))) : Infinity;
+      const marePresso = [0, 1, 2, 3, 4, 5, 6, 7].some((k) => eIn(x + Math.cos(k * Math.PI / 4) * 24, y + Math.sin(k * Math.PI / 4) * 24) <= 0);
+      const bosco = inB(fConifera, x, y) > 0 || inB(fLatifoglia, x, y) > 0, conifere = inB(fConifera, x, y) > 0;
+      const terreno = clima === 'freddo' ? 'neve' : clima === 'arido' ? (inB(fSteppa, x, y) > 0 || !bosco ? 'deserto' : 'secco') : (inB(fSteppa, x, y) > 0 ? 'secco' : 'auto');
+      const strada = dStrada < 12;
+      const out = (scena, impianto, cosa, extra = {}) => ({ opzioni: { scena, impianto, terreno, vegetazione: 'auto', strada: 'auto', ...extra }, descrizione: cosa + presso, nome: cosa + verso });
+      if (q <= 0) return { opzioni: { scena: 'nave', impianto: r.pick(['base', 'arrembaggio']) }, descrizione: 'In mare' + presso, nome: vicina ? 'Al largo di ' + vicina[0].nome : 'In mare aperto' };
+      if (vicina && vicina[1] < 26) return vicina[0].rango >= 1
+        ? { opzioni: { scena: 'citta', impianto: 'caso' }, descrizione: 'Nelle strade di ' + vicina[0].nome, nome: 'Nelle strade di ' + vicina[0].nome }
+        : { opzioni: { scena: 'villaggio', impianto: 'caso', terreno }, descrizione: 'Nel villaggio di ' + vicina[0].nome, nome: 'Nel villaggio di ' + vicina[0].nome };
+      if (dNot < 22) return out('rovine', 'caso', 'Tra le rovine');
+      if (marePresso && q < 0.06) return out('porto', 'cala', 'Sulla costa');
+      if (dFiume < 10) return out('ponte', strada ? 'ponte' : 'guado', strada ? 'Al ponte sul fiume' : 'Al guado del fiume');
+      if (inB(fPalude, x, y) > 0) return out('palude', 'caso', 'Nella palude', { terreno: clima === 'freddo' ? 'neve' : 'auto' });
+      if (q > 0.8) return out('caverna', 'caso', 'Tra le montagne');
+      if (bosco) return out('bosco', strada ? 'base' : r.pick(['radura', 'ruscello']), (strada ? 'Sulla strada nel bosco' : 'Nel folto del bosco') + (conifere ? ' di pini' : ''));
+      if (q > 0.62) return out('rovine', 'torre', 'Sulle colline', { vegetazione: 'rada' });
+      if (strada) return r.chance(0.5) ? out('bosco', 'base', 'Sulla strada in pianura', { vegetazione: 'rada' }) : out('accampamento', 'carovana', 'Sulla strada in pianura', { vegetazione: 'rada' });
+      return out('accampamento', 'base', inB(fSteppa, x, y) > 0 ? (clima === 'arido' ? 'Nel deserto' : 'Nella steppa') : 'In aperta campagna', { vegetazione: 'rada' });
+    };
+    return { nome, pin, W, H, larghezzaKm: W * kmPx, svg, luogo };
   };
 
   // Piu' anelli in un solo tracciato
