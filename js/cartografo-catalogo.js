@@ -109,6 +109,18 @@ const CartoCatalogo = (() => {
         C('griglia', 'Griglia', true, 0.9), C('legenda', 'Numeri e legenda', true, 1),
       ],
     },
+    // Pianta di una nave, ponte per ponte: usa le immagini e il motore delle battle map
+    nave: {
+      nome: 'Nave', genera: (o) => CartoBattaglia.battaglia({ ...o, scena: 'navepiani', impianto: 'caso', elementi: [] }),
+      colori: [['colori', 'Colori'], ['notte', 'Notte']],
+      opzioni: [
+        POPOLO(),
+        S('ponti', 'Ponti', [['2', 'Coperta e sottocoperta'], ['3', 'Con la stiva']], '3'),
+        S('taglia', 'Quadretti', [['media', '24 × 17'], ['grande', '31 × 22']], 'grande'),
+        S('impagina', 'Impaginazione', [['foglio', 'Foglio A4 intero'], ['scheda', 'Con titolo e legenda']], 'foglio'),
+        C('griglia', 'Griglia', true, 0.9), C('legenda', 'Numeri e legenda', true, 1),
+      ],
+    },
     abitazione: {
       nome: 'Abitazione', genera: (o) => CartoAbitazione.abitazione(o),
       colori: [['atlante', 'Carta'], ['colori', 'Colori'], ['notte', 'Notte']],

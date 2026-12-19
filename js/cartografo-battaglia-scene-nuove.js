@@ -510,5 +510,84 @@
     return nome;
   };
 
-  Object.assign(CartoBattagliaScene, { nave, nave_arrembaggio, castello, castello_tempio, castello_banchetto, miniera, fogne, citta, citta_piazzetta });
+  /* ══════════════ PIANTA DELLA NAVE (tipo "Nave" del Cartografo) ══════════════ */
+  // I ponti uno sopra l'altro: coperta, sottocoperta (cabine e alloggi), stiva.
+  // Non e' una scena del menu delle battle map: la usa solo il tipo "Nave" (o.scena = 'navepiani').
+  const _tramezzo = (k, s, u, porta = true) => {
+    // Parete di assi da un fianco all'altro, con una porta in mezzo
+    const uu = Math.round(u), a = Math.ceil(s.cw - s.hw(s.tDi(uu)) + 0.2), b = Math.floor(s.cw + s.hw(s.tDi(uu)) - 0.2);
+    const seg = [], pw = Math.floor(s.cw);
+    for (let w = a; w < b; w++) if (!(porta && w === pw)) seg.push([uu, w, uu, w + 1]);
+    seg.forEach((m) => k.muri.push(m));
+    const porte = porta ? [{ tipo: 'porta', seg: [uu, pw, uu, pw + 1] }] : [];
+    k.murature(seg, porte, 'terreno-legno');
+    porte.forEach((p) => k.porte.push(p));
+    return uu;
+  };
+  const navepiani = (k) => {
+    const { r, cols, rows } = k;
+    const nome = k.o.nome || 'La ' + r.pick(NOMI_NAVE);
+    const n = k.o.ponti === '2' ? 2 : 3, fascia = rows / n;
+    _mareAperto(k);
+    k.L.terra += `<rect x="${k.X(0)}" y="${k.Y(0)}" width="${cols * k.S}" height="${rows * k.S}" fill="#06121a" opacity="0.55"/>`;
+    const L = cols * 0.9, B = Math.min(fascia - 1.2, L * 0.32), destra = true;
+    const scafi = [];
+    for (let i = 0; i < n; i++) scafi.push(_scafo(k, (cols - L) / 2, fascia * (i + 0.5), L, B, destra));
+    k.zona('acqua', (u, w) => !scafi.some((s) => s.dentro(u, w)));
+    k.pianta((u, w) => scafi.some((s) => s.dentro(u, w, 0.3)));
+    // Coperta, come la battle map della nave
+    _ponte(k, scafi[0], { id: 'p0', scialuppa: false });
+    k.segna(scafi[0].uDi(0.03) - 0.4, scafi[0].cw - scafi[0].B / 2 - 0.4, 'Coperta', 'Il ponte all\'aperto. Le scale scendono sottocoperta.');
+    const sotto = scafi.slice(1);
+    // Le scale tra i ponti stanno tutte nello stesso punto
+    const tScale = 0.4;
+    sotto.forEach((s, i) => {
+      k.L.terra += `<path d="${s.d}" fill="#000" opacity="0.45" filter="url(#carto-b12)" transform="translate(${k.n1(k.S * 0.2)} ${k.n1(k.S * 0.3)})"/><path d="${s.d}" fill="url(#bm-p-terreno-legno)"/><path d="${s.d}" fill="#000" opacity="${0.18 + i * 0.12}"/>`;
+      k.L.alto += `<path d="${s.d}" fill="none" stroke="#2a1c12" stroke-width="${k.n1(k.S * 0.34)}" stroke-linejoin="round"/>`;
+      const us = s.uDi(tScale);
+      k.L.sopra += k.spr('scale', us, s.cw - s.B * 0.25, 1.6, 0); k.occupa(us, s.cw - s.B * 0.25, 0.8);
+      if (i === 0) {
+        /* ── Sottocoperta: cabina del capitano a poppa, alloggi, cambusa a prua ── */
+        const uC = _tramezzo(k, s, s.uDi(0.22)), uK = _tramezzo(k, s, s.uDi(0.74));
+        const cuC = (s.uDi(0.02) + uC) / 2;
+        k.L.sotto += k.spr('tappeto', cuC, s.cw, Math.min(2.6, s.B * 0.5), 90);
+        k.L.sopra += k.spr('tavolo-lungo', cuC + 0.3, s.cw, 1.9, 90); k.occupa(cuC + 0.3, s.cw, 0.9);
+        k.L.sotto += k.spr('sedia', cuC - 0.8, s.cw, 0.7, 90);
+        k.L.sopra += k.spr('letto', cuC, s.cw - s.hw(s.tDi(cuC)) + 1.1, 1.8, 90) + k.spr('forziere', uC - 0.8, s.cw + s.hw(s.tDi(uC)) - 0.9, 0.9, 0);
+        candelabro(k, uC - 0.9, s.cw - s.hw(s.tDi(uC)) + 0.9);
+        k.segna(cuC, s.cw + s.B * 0.3, 'Cabina del capitano', 'Carte nautiche e il forziere della paga: chiuso a chiave (Destrezza CD 15).');
+        // Alloggi: brande lungo i fianchi, un tavolo e i barili
+        for (let u = uC + 1.2; u < uK - 1; u += 1.3) {
+          [-1, 1].forEach((lato) => { const w = s.cw + lato * (s.hw(s.tDi(u)) - 0.75); if (k.libero(u, w, 0.45)) { k.L.sopra += k.spr('letto', u, w, 1.5, 0); k.occupa(u, w, 0.45); } });
+        }
+        const tu = (uC + uK) / 2 + 1.6;
+        if (k.libero(tu, s.cw + 0.4, 0.9)) { k.L.sopra += k.spr('tavolo-tondo-2', tu, s.cw + 0.4, 1.4, 0); k.occupa(tu, s.cw + 0.4, 0.7); }
+        k.segna((uC + uK) / 2, s.cw + 0.2, 'Alloggi', 'Le brande dell\'equipaggio: chi dorme è sorpreso. Tra le brande è terreno difficile.');
+        // Cambusa a prua
+        const uF = uK + 1.2;
+        k.L.sopra += k.spr('forno', uF, s.cw - s.hw(s.tDi(uF)) + 1, 1.4, 0); k.occupa(uF, s.cw - s.hw(s.tDi(uF)) + 1, 0.7);
+        k.luce(uF, s.cw - s.hw(s.tDi(uF)) + 1, 2.4, '#ff9b5e', 0.5);
+        for (let j = 0, messi = 0; j < 20 && messi < 3; j++) { const u = uF + r.range(0, 1.6), w = s.cw + r.range(0, 1.4); if (s.dentro(u, w, 0.6) && k.libero(u, w, 0.36)) { k.L.sopra += k.spr(k.c(['sacchi', 'barile', 'anfore']), u, w, r.range(0.72, 0.9), r.range(0, 360)); k.occupa(u, w, 0.36); messi++; } }
+        k.segna(uF + 0.6, s.cw - 0.4, 'Cambusa', 'La stufa è accesa: chi ci viene spinto contro prende 1d6 da fuoco.');
+        k.segna(us, s.cw - s.B * 0.25 - 1.2, 'Scale', 'Collegano i ponti. Chi cade giù per le scale prende 1d6.');
+      } else {
+        /* ── Stiva: merci ovunque, la cella a prua, l'acqua di sentina ── */
+        const uP = _tramezzo(k, s, s.uDi(0.8));
+        for (let u = s.uDi(0.08); u < uP - 1; u += 1.6) {
+          [-1, 1].forEach((lato) => { const w = s.cw + lato * (s.hw(s.tDi(u)) * 0.5); if (k.libero(u, w, 0.7) && r.chance(0.8)) merci(k, u, w, r.int(2, 3), ['cassa', 'barile', 'sacchi', 'botti', 'cassa']); });
+        }
+        k.segna(s.uDi(0.3), s.cw, 'Stiva', 'Buio pesto. Casse e botti: mezza copertura ovunque.');
+        const cu = (uP + s.uDi(0.95)) / 2;
+        k.L.sopra += k.spr('gabbia', cu, s.cw, Math.min(1.8, s.B * 0.4), 0); k.occupa(cu, s.cw, 0.8);
+        k.L.sotto += k.spr('ossa', cu + 0.6, s.cw + 0.9, 0.8, r.range(0, 360));
+        k.segna(cu, s.cw - 1.3, 'Cella', 'Sbarre di ferro: Forza CD 18 per piegarle. Dentro, un prigioniero che sa qualcosa.');
+        // Acqua di sentina sul fondo
+        const sw = `<ellipse cx="${k.n1(k.X(s.uDi(0.5)))}" cy="${k.n1(k.Y(s.cw + s.B * 0.15))}" rx="${k.n1(k.S * 2.4)}" ry="${k.n1(k.S * 0.6)}"/>`;
+        k.L.terra += `<g fill="url(#bm-p-terreno-acqua-bassa)" opacity="0.5" filter="url(#carto-b4)">${sw}</g>`;
+      }
+    });
+    return nome;
+  };
+
+  Object.assign(CartoBattagliaScene, { nave, nave_arrembaggio, castello, castello_tempio, castello_banchetto, miniera, fogne, citta, citta_piazzetta, navepiani });
 })();

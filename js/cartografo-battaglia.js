@@ -111,7 +111,7 @@ const CartoBattaglia = (() => {
     neve: { 'terreno-erba': 'terreno-neve', 'terreno-erba-secca': 'gen-neve-calpestata', 'terreno-terra': 'terreno-neve-calpestata', 'terreno-fango': 'gen-neve-calpestata' },
     fango: { 'terreno-erba': 'terreno-fango', 'terreno-fango': 'terreno-erba-secca' },
   };
-  const AL_CHIUSO = ['caverna', 'cripta', 'locanda', 'nave', 'castello', 'miniera', 'fogne'];
+  const AL_CHIUSO = ['caverna', 'cripta', 'locanda', 'nave', 'castello', 'miniera', 'fogne', 'navepiani'];
   // Spezza una linea nei tratti dove "tieni" e' vero: i pezzi non si ricollegano sopra l'acqua
   const spezza = (l, tieni) => {
     const out = []; let cur = [];

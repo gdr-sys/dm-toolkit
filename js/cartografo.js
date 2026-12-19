@@ -27,6 +27,7 @@ const Cartografo = (() => {
   let _turno = 0;          // una generazione superata da una piu' recente non si mostra
   let _timer = null;
   let _montata = false;
+  const BM_TIPI = ['battaglia', 'nave']; // mappe fatte col motore delle battle map (immagini dipinte, Sposta e ruota, Stampa A4)
   let _scontro = false;    // "Battle map da un punto": il prossimo tocco sul regno sceglie il posto dello scontro
   let _contesto = null;    // { mappaId, mappaNome, pinId, nome }: la mappa che si sta creando nasce da un pin
 
@@ -151,7 +152,7 @@ const Cartografo = (() => {
       const a = _attuale(), tipo = _stato.tipo;
       try {
         // Le battle map usano immagini dipinte: si caricano una volta, la prima volta che servono
-        if (tipo === 'battaglia' && typeof CartoBattaglia !== 'undefined' && !CartoBattaglia.pronta()) { await CartoBattaglia.carica(); if (turno !== _turno) return; }
+        if ((tipo === 'battaglia' || tipo === 'nave') && typeof CartoBattaglia !== 'undefined' && !CartoBattaglia.pronta()) { await CartoBattaglia.carica(); if (turno !== _turno) return; }
         const m = K().genera(tipo, { ...a.opzioni, seme: a.seme, nome: _nomeEffettivo() });
         if (typeof CartoRitocchi !== 'undefined') CartoRitocchi.applica(m, a); // nomi cambiati e scritte aggiunte
         const css = await _font();
@@ -427,7 +428,7 @@ const Cartografo = (() => {
     _adatta();
     _maniglie(m);
     const T = K().TIPI[m.tipo];
-    { const bv = $('carto-vtt'), bs = $('carto-stampa'), b4 = $('carto-a4'); if (bv) bv.hidden = !VTT_TIPI.includes(m.tipo); if (bs) bs.hidden = !VTT_TIPI.includes(m.tipo); if (b4) b4.hidden = m.tipo !== 'battaglia'; }
+    { const bv = $('carto-vtt'), bs = $('carto-stampa'), b4 = $('carto-a4'); if (bv) bv.hidden = !VTT_TIPI.includes(m.tipo); if (bs) bs.hidden = !VTT_TIPI.includes(m.tipo); if (b4) b4.hidden = !BM_TIPI.includes(m.tipo); }
     { const bs = $('carto-scontro'); _scontro = false; if (bs) { bs.hidden = !(m.tipo === 'regno' && m.luogo); bs.setAttribute('aria-pressed', 'false'); } }
     $('carto-titolo-mappa').textContent = m.nome;
     const n = m.pin.length;
@@ -705,8 +706,8 @@ const Cartografo = (() => {
   };
   const _maniglie = (m) => {
     const v = $('carto-vista'), bt = $('carto-sposta'), st = $('carto-stage'), barra = $('carto-sposta-barra');
-    const attivo = _modoSposta && m.tipo === 'battaglia';
-    if (bt) { bt.hidden = m.tipo !== 'battaglia'; bt.setAttribute('aria-pressed', String(attivo)); }
+    const attivo = _modoSposta && BM_TIPI.includes(m.tipo);
+    if (bt) { bt.hidden = !BM_TIPI.includes(m.tipo); bt.setAttribute('aria-pressed', String(attivo)); }
     if (st) st.classList.toggle('carto-modo-sposta', attivo);
     if (barra) {
       barra.hidden = !attivo;
@@ -789,7 +790,7 @@ const Cartografo = (() => {
   // Si rigenera la stessa mappa diritta, senza legenda, titolo e griglia disegnata (la griglia la
   // mette il tavolo virtuale) e la si ritaglia lungo i quadretti: cosi' la griglia del tavolo
   // cade esattamente su quella del dungeon. Muri e porte arrivano gia' pronti per la visuale.
-  const VTT_TIPI = ['dungeon', 'abitazione', 'battaglia'];
+  const VTT_TIPI = ['dungeon', 'abitazione', 'battaglia', 'nave'];
   const PPG = 100; // pixel per quadretto nel file esportato
   // Ritaglio comune a tavolo virtuale e stampa: la stessa mappa diritta, senza legenda e titolo,
   // tagliata lungo i quadretti (un quadretto in piu' di margine), a ppg pixel per quadretto.
@@ -801,7 +802,7 @@ const Cartografo = (() => {
     const v = m.vtt;
     if (!v || v.ang !== 0) throw new Error('dati dei quadretti mancanti');
     const scala = ppg / v.S;
-    const mg = _mappa.tipo === 'battaglia' ? 0 : 1; // la battle map arriva gia' al bordo dei quadretti
+    const mg = BM_TIPI.includes(_mappa.tipo) ? 0 : 1; // la battle map arriva gia' al bordo dei quadretti
     const x0 = v.minX - mg, y0 = v.minY - mg, larghi = v.maxX + mg - x0, alti = v.maxY + mg - y0;
     const sorgente = await _inCanvas(_conFont(m.svg, await _font()), m.W, m.H, scala);
     const c = document.createElement('canvas');
@@ -954,13 +955,13 @@ const Cartografo = (() => {
 
   /* ── Battle map su un A4 intero: la mappa da mettere sul tavolo, poi la legenda per il master ── */
   const stampaA4 = async () => {
-    if (!_mappa || _mappa.tipo !== 'battaglia') return;
+    if (!_mappa || !BM_TIPI.includes(_mappa.tipo)) return;
     const w = window.open('', '_blank');
     if (!w) { Toast.show('Il browser ha bloccato la finestra di stampa: permetti le finestre per questo sito e riprova.', 'warning', 6000); return; }
     w.document.write('<!doctype html><meta charset="utf-8"><title>Preparo il foglio…</title><body style="font:16px system-ui;padding:24px;">Preparo il foglio…</body>');
     try {
       const a = _attuale();
-      const m = K().genera('battaglia', { ...a.opzioni, seme: a.seme, nome: _nomeEffettivo(), impagina: 'foglio' });
+      const m = K().genera(_mappa.tipo, { ...a.opzioni, seme: a.seme, nome: _nomeEffettivo(), impagina: 'foglio' });
       const c = await _inCanvas(_conFont(m.svg, await _font()), m.W, m.H, 1);
       const esc = (x) => String(x).replace(/[&<>"]/g, (q) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[q]));
       const voci = m.legenda || [];
@@ -1201,7 +1202,7 @@ const Cartografo = (() => {
     if (!_stato) _carica();
     el.innerHTML =
       '<div class="page-header"><div><h1 class="page-title">Cartografo</h1>' +
-        '<p class="page-subtitle">Crea mappe di regni, città, villaggi, caverne, dungeon ed edifici. Scaricale o mettile nelle tue mappe, con i luoghi già segnati.</p></div></div>' +
+        '<p class="page-subtitle">Crea mappe di regni, città, villaggi, caverne, dungeon, navi ed edifici, e battle map per gli scontri. Scaricale o mettile nelle tue mappe, con i luoghi già segnati.</p></div></div>' +
       '<div id="carto-tipi" role="tablist" aria-label="Tipo di mappa"></div>' +
       '<div id="carto-contesto" hidden role="status"><span id="carto-contesto-testo"></span><button type="button" class="btn btn-ghost btn-sm" onclick="Cartografo.annullaContesto()">Non collegarla</button></div>' +
       '<div class="carto-comandi">' +
