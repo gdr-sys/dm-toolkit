@@ -278,6 +278,15 @@
   };
 
   /* ══════════════ MINIERA ══════════════ */
+  // Puntello visto dall'alto: la trave di traverso sulla galleria e i due pali squadrati contro la roccia
+  const puntello = (k, u, c) => {
+    const { S, n1, X, Y } = k, tr = S * 0.34, pa = S * 0.52;
+    k.L.defs += k.pattern('terreno-legno', 3);
+    const trave = `x="${n1(X(u) - tr / 2)}" y="${n1(Y(c - 1.6))}" width="${n1(tr)}" height="${n1(S * 3.2)}"`;
+    k.L.alto += `<rect ${trave} fill="#000" opacity="0.4" filter="url(#carto-b4)" transform="translate(${n1(S * 0.12)} ${n1(S * 0.16)})"/>` +
+      `<rect ${trave} fill="url(#bm-p-terreno-legno)" stroke="#2a1c12" stroke-width="${n1(Math.max(1.2, S * 0.03))}"/><rect ${trave} fill="#5a3a1c" opacity="0.35"/>` +
+      [c - 1.32, c + 1.32].map((w) => `<rect x="${n1(X(u) - pa / 2)}" y="${n1(Y(w) - pa / 2)}" width="${n1(pa)}" height="${n1(pa)}" fill="#6b4423" stroke="#24170d" stroke-width="${n1(Math.max(1.2, S * 0.035))}"/><path d="M${n1(X(u) - pa / 2)} ${n1(Y(w) - pa / 2)}L${n1(X(u) + pa / 2)} ${n1(Y(w) + pa / 2)}M${n1(X(u) + pa / 2)} ${n1(Y(w) - pa / 2)}L${n1(X(u) - pa / 2)} ${n1(Y(w) + pa / 2)}" stroke="#24170d" stroke-width="1" opacity="0.5"/>`).join('');
+  };
   // Galleria principale con i binari, gallerie laterali verso le camere di scavo
   const miniera = (k) => {
     const { r, cols, rows } = k;
@@ -300,7 +309,7 @@
     let primoP = null;
     for (let u = 2.5 + r.range(0, 1); u < cols - 1; u += r.range(3.6, 4.6)) {
       if (sale.some((s) => Math.abs(s.cu - u) < 1.5)) continue;
-      k.L.alto += k.spr('puntello', u, c, 3.2, 90); k.occupa(u, c - 1.3, 0.3); k.occupa(u, c + 1.3, 0.3);
+      puntello(k, u, c); k.occupa(u, c - 1.3, 0.3); k.occupa(u, c + 1.3, 0.3);
       if (!primoP) primoP = u;
     }
     if (primoP) k.segna(primoP, c - 2.1, 'Puntelli', 'Abbatterne uno fa crollare la galleria: 4d10 contundenti, Destrezza CD 15 dimezza.');

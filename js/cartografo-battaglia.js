@@ -34,7 +34,7 @@ const CartoBattaglia = (() => {
     // Nave e castello (generati con Gemini il 2026-12-19)
     'albero-maestro', 'timone', 'cannone', 'boccaporto', 'argano', 'palle-cannone', 'passerella', 'scala-corda', 'assi-rotte',
     'trono', 'colonna', 'armatura', 'candelabro', 'tappeto-rosso', 'fonte', 'panca-chiesa', 'stendardo', 'tavolo-banchetto',
-    'carrello', 'binario', 'puntello', 'minerale', 'attrezzi', 'grata', 'scarico', 'passerella-legno', 'rifiuti',
+    'carrello', 'binario', 'minerale', 'attrezzi', 'grata', 'scarico', 'passerella-legno', 'rifiuti',
     'tetto-tegole', 'tetto-ardesia', 'tetto-scandole', 'torretta', 'lampione', 'carretto', 'panni-stesi', 'tendone', 'botte-pioggia'];
 
   /* ── Immagini: si leggono una volta come data URL, cosi' finiscono dentro l'SVG ── */
