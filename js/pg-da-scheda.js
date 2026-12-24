@@ -88,5 +88,8 @@ const PgDaScheda = (() => {
   // I giocatori che hanno collegato la scheda (per Mostra ai giocatori)
   const giocatori = () => { controlla(); return Object.entries(dati || {}).filter(([, v]) => v && v.scheda && v.scheda.nome).map(([slug, v]) => ({ slug, nome: v.scheda.nome })); };
 
-  return { controlla, disegna, giocatori };
+  // Tutto il canale pg_live (anche il nodo _gruppo con riassunti e borsa del gruppo)
+  const tutto = () => dati || {};
+
+  return { controlla, disegna, giocatori, tutto };
 })();

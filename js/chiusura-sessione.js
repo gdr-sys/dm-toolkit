@@ -117,7 +117,14 @@ const ChiusuraSessione = (() => {
         '</div>') +
 
       '<label style="display:flex;align-items:center;gap:8px;margin-top:16px;font-size:0.85rem;color:var(--text-secondary);cursor:pointer;">' +
-        '<input type="checkbox" id="cs-po" checked> Salva il riassunto anche come riassunto per il gruppo, per la prossima volta</label>';
+        '<input type="checkbox" id="cs-po" checked> Salva il riassunto anche come riassunto per il gruppo, per la prossima volta</label>' +
+      // Giocatori collegati con Pocket Hero: riassunto nel loro Diario, PE e bottino nella loro scheda
+      (typeof AiGiocatori !== 'undefined' && AiGiocatori.haGiocatori()
+        ? '<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:0.85rem;color:var(--text-secondary);cursor:pointer;">' +
+            '<input type="checkbox" id="cs-ph-ria" checked> Manda il riassunto ai giocatori di Pocket Hero (lo leggono nel Diario)</label>' +
+          '<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-size:0.85rem;color:var(--text-secondary);cursor:pointer;">' +
+            '<input type="checkbox" id="cs-ph-dono" checked> Dopo, dai PE e bottino ai giocatori di Pocket Hero</label>'
+        : '');
   };
 
   const _cambiaSessione = () => {
@@ -189,8 +196,10 @@ const ChiusuraSessione = (() => {
       patch.previouslyOnArchive = [...(camp.previouslyOnArchive || []), { id: 'po_' + Date.now(), testo: intro + '\n\n' + Testo.semplice(recap), createdAt: Date.now(), aggiornatoAt: Date.now() }];
     }
 
+    const aiPh = { ria: !!document.getElementById('cs-ph-ria')?.checked, dono: !!document.getElementById('cs-ph-dono')?.checked && !!(v('cs-xp') || v('cs-bottino')) };
     App.saveActiveCampaign(patch);
     Modal.close('chiusura-sessione');
+    if (typeof AiGiocatori !== 'undefined' && (aiPh.ria || aiPh.dono)) AiGiocatori.dopoChiusura({ sessione: chiusa, xp: v('cs-xp'), bottino: v('cs-bottino'), riassunto: aiPh.ria, dai: aiPh.dono });
     Toast.show('Sessione ' + chiusa.numero + ' chiusa: diario, ganci' + (gancio ? ', prossima sessione' : '') + (patch.previouslyOnArchive ? ' e riassunto per il gruppo' : '') + ' aggiornati', 'success', 4000);
     try { if (typeof SessioniLog !== 'undefined') SessioniLog.renderList?.(); } catch (e) {}
     try { renderDashboard?.(); } catch (e) {}

@@ -513,3 +513,18 @@
 .cdv-check input { width: 18px; height: 18px; accent-color: var(--accent-primary); }
 .cdv-segreto { color: var(--danger-text); }
 .cdv-btn { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Ai giocatori di Pocket Hero: PE e bottino, messaggi, borsa del gruppo, riassunti (js/ai-giocatori.js) */
+.aig-azioni { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.aig-azioni .btn { min-height: 40px; }
+.aig-monete { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.aig-moneta { display: flex; flex-direction: column; gap: 4px; font-size: .82rem; color: var(--text-secondary, var(--text-muted)); }
+.aig-moneta small { color: var(--text-muted); }
+.aig-moneta input { min-width: 0; text-align: center; }
+.aig-mandato { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-sm); padding: 8px 0; border-top: 1px solid var(--border); }
+.aig-mandato-testo { font-size: .88rem; color: var(--text-primary); white-space: pre-wrap; margin-top: 2px; }
+.aig-mandato .btn { flex-shrink: 0; }
+.aig-lista { display: flex; flex-direction: column; gap: 6px; }
+.aig-ria { align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--border); }
+.aig-ria input { margin-top: 3px; flex-shrink: 0; }
+@media (max-width: 560px) { .aig-monete { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
