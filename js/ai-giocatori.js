@@ -62,7 +62,7 @@ const AiGiocatori = (() => {
       '<div class="pgs-titolo">Ai giocatori di Pocket Hero</div>' +
       '<p class="pgs-spiega">Collegati ora: ' + pg.map(x => esc(x.nome)).join(', ') + '.' + (mon || nOgg ? ' Nella borsa del gruppo: ' + [mon, nOgg ? nOgg + (nOgg > 1 ? ' oggetti' : ' oggetto') : ''].filter(Boolean).join(' e ') + '.' : '') + '</p>' +
       '<div class="aig-azioni">' +
-        '<button type="button" class="btn btn-primary btn-sm" data-aig="dono">Dai PE e bottino</button>' +
+        '<button type="button" class="btn btn-primary btn-sm" data-aig="dono">Bottino e livello</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-aig="messaggio">Messaggio segreto</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-aig="borsa">Borsa del gruppo</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-aig="riassunti">Riassunti</button>' +
@@ -107,14 +107,17 @@ const AiGiocatori = (() => {
 
   // ── Dai PE e bottino ──
   const dono = (t, corpo, piede) => {
-    t.textContent = 'Dai PE e bottino';
+    t.textContent = 'Bottino, PE e livello';
     const p = prima || {};
     const bot = leggiBottino(p.bottino);
     const pe = p.pe != null ? p.pe : '';
     const pg = giocatori();
     corpo.innerHTML =
       '<div class="cdv-sez"><div class="cdv-et">A chi</div>' + sceltaGiocatori(() => true) + '</div>' +
-      '<div class="cdv-sez"><label class="cdv-et" for="aig-pe">PE a testa</label><input id="aig-pe" type="number" min="0" inputmode="numeric" class="form-input" style="max-width:160px;" value="' + esc(pe) + '" placeholder="0"></div>' +
+      '<div class="cdv-sez"><div class="cdv-et">Livello</div><div class="cdv-scelte" style="align-items:center;">' +
+        '<label class="cdv-check" for="aig-pe">PE a testa <input id="aig-pe" type="number" min="0" inputmode="numeric" class="form-input" style="width:120px;" value="' + esc(pe) + '" placeholder="nessuno"></label>' +
+        '<label class="cdv-check"><input type="checkbox" id="aig-liv"> Salgono di livello (a tappe, senza PE)</label>' +
+      '</div><p class="text-muted text-sm" style="margin:6px 0 0;">Tutto è facoltativo: puoi dare solo il bottino, solo i PE o solo il livello.</p></div>' +
       '<div class="cdv-sez"><div class="cdv-et">Monete</div><div class="aig-monete">' +
         MONETE.map(([k, nome, s]) => '<label class="aig-moneta"><span>' + nome + ' <small>' + s + '</small></span><input type="number" min="0" inputmode="numeric" class="form-input" data-moneta="' + k + '" value="' + esc(bot.monete[k] || '') + '" placeholder="0"></label>').join('') +
       '</div></div>' +
@@ -131,18 +134,20 @@ const AiGiocatori = (() => {
       const monete = {}; corpo.querySelectorAll('[data-moneta]').forEach(i => { const n = Math.max(0, Math.floor(Number(i.value) || 0)); if (n) monete[i.dataset.moneta] = n; });
       const oggetti = corpo.querySelector('#aig-ogg').value.split('\n').map(x => x.trim()).filter(Boolean).map(r => { const q = r.match(/^(\d+)\s*(?:x|×)?\s+(.+)$/i); return q ? { nome: cap(q[2]), qt: Number(q[1]) } : { nome: cap(r), qt: 1 }; });
       const nota = corpo.querySelector('#aig-nota').value.trim();
+      const liv = corpo.querySelector('#aig-liv').checked;
       const nellaBorsa = (corpo.querySelector('[name="aig-dove"]:checked') || {}).value === 'borsa';
       const haCose = Object.keys(monete).length || oggetti.length;
-      if (!peN && !haCose) { Toast.show('Scrivi i PE, le monete o almeno un oggetto', 'warning'); return; }
-      if (!chi.length && (peN || !nellaBorsa)) { Toast.show('Scegli almeno un giocatore', 'warning'); return; }
+      if (!peN && !haCose && !liv) { Toast.show('Scrivi i PE, le monete o almeno un oggetto, oppure fai salire di livello', 'warning'); return; }
+      if (!chi.length && (peN || liv || !nellaBorsa)) { Toast.show('Scegli almeno un giocatore', 'warning'); return; }
       const d = db(), at = Date.now();
       try {
         const lavori = [];
         chi.forEach(slug => {
           const regalo = { at, nota };
           if (peN) regalo.pe = peN;
+          if (liv) regalo.livello = true;
           if (!nellaBorsa && haCose) { if (Object.keys(monete).length) regalo.monete = monete; if (oggetti.length) regalo.oggetti = oggetti; }
-          if (regalo.pe || regalo.monete || regalo.oggetti) lavori.push(d.ref(base() + slug + '/doni').push(regalo));
+          if (regalo.pe || regalo.livello || regalo.monete || regalo.oggetti) lavori.push(d.ref(base() + slug + '/doni').push(regalo));
         });
         if (nellaBorsa && haCose) {
           const rb = d.ref(base() + '_gruppo/borsa');
@@ -154,7 +159,7 @@ const AiGiocatori = (() => {
       } catch (e) { Toast.show('Non sono riuscito a mandarli: controlla la connessione', 'error'); return; }
       Modal.close('ai-giocatori');
       const n = nomi(chi);
-      Toast.show([peN && n.length ? peN + ' PE a ' + n.join(', ') : '', haCose ? (nellaBorsa ? 'bottino nella borsa del gruppo' : 'bottino a ' + n.join(', ')) : ''].filter(Boolean).join('; ') + '. Lo trovano in Pocket Hero.', 'success', 4500);
+      Toast.show([peN && n.length ? peN + ' PE a ' + n.join(', ') : '', liv && n.length ? 'livello in più per ' + n.join(', ') : '', haCose ? (nellaBorsa ? 'bottino nella borsa del gruppo' : 'bottino a ' + n.join(', ')) : ''].filter(Boolean).join('; ') + '. Lo trovano in Pocket Hero.', 'success', 4500);
       ultimaChiave = ''; disegna();
     });
   };
