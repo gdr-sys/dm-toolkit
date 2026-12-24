@@ -501,3 +501,5 @@
 .pgs-nome { font-weight: 600; color: var(--text-primary); }
 .pgs-info { font-size: .8rem; color: var(--text-secondary, var(--text-muted)); }
 .pgs-riga .btn { flex-shrink: 0; }
+/* Combattimento: slot e ispirazione del PG collegato a Pocket Hero */
+.pg-live-risorse { font-size: .7rem; color: var(--text-muted); margin-top: 2px; }

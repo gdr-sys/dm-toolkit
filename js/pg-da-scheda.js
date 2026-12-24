@@ -72,7 +72,11 @@ const PgDaScheda = (() => {
     if (!codice || typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) { codiceAttivo = ''; disegna(); return; }
     try {
       ref = firebase.database().ref('campagne/' + codice + '/pg_live');
-      handler = snap => { dati = snap.val() || {}; disegna(); };
+      handler = snap => {
+        dati = snap.val() || {};
+        try { if (Sessione.vivoNelParty) Sessione.vivoNelParty(dati); } catch (e) {}
+        disegna();
+      };
       ref.on('value', handler, () => { dati = {}; disegna(); });
     } catch (e) { ref = null; }
   };

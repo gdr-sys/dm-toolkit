@@ -5295,7 +5295,7 @@ const Sessione = (() => {
   const CONDIZIONI = [
     'Accecato','Affascinato','Afferrato','Assordato','Avvelenato',
     'Esausto','Incapacitato','Indebolimento','Invisibile','Paralizzato',
-    'Pietrificato','Prono','Rallentato','Restrained','Spaventato','Stordito'
+    'Pietrificato','Privo di sensi','Prono','Rallentato','Intralciato','Spaventato','Stordito'
   ];
 
   const rollD = (faces) => Math.floor(Math.random() * faces) + 1;
@@ -5353,7 +5353,7 @@ const Sessione = (() => {
     _pgLivePushTimer[slug] = setTimeout(() => {
       const at = Date.now();
       ref.update({
-        hp: c.hp, hpMax: c.maxHp, ca: c.ca,
+        hp: c.hp, hpMax: c.maxHp, ca: c.ca, thp: c.pfTemp || 0,
         condizioni: c.condizioni || [], concentrazione: !!c.concentrazione,
         aggiornatoAt: at, source: 'dm-toolkit',
       }).catch(e => Debug.warn('pg_live push:', e.message));
@@ -5361,6 +5361,7 @@ const Sessione = (() => {
     }, 400);
   };
 
+  const _escLive = (t) => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const _applyPgLiveUpdate = (c, data) => {
     if (!c || !data) return;
     if (data.aggiornatoAt && c.pgLiveAt && data.aggiornatoAt <= c.pgLiveAt) return;
@@ -5369,7 +5370,13 @@ const Sessione = (() => {
     if (typeof data.hp === 'number')    c.hp = Math.max(0, Math.min(data.hpMax || c.maxHp || 9999, data.hp));
     if (typeof data.hpMax === 'number' && data.hpMax > 0) c.maxHp = data.hpMax;
     if (typeof data.ca === 'number')    c.ca = data.ca;
-    if (Array.isArray(data.condizioni)) c.condizioni = data.condizioni;
+    // Pocket Hero chiama alcune condizioni in modo diverso
+    const COND = { Inabile: 'Incapacitato', Esaurimento: 'Esausto', Restrained: 'Intralciato' };
+    if (Array.isArray(data.condizioni)) c.condizioni = data.condizioni.map(n => COND[n] || n);
+    if (typeof data.thp === 'number') c.pfTemp = data.thp;
+    c.pgLiveSlot = data.slot || '';
+    c.pgLiveIspirazione = !!data.ispirazione;
+    c.pgLiveConc = data.concNome || '';
     if (typeof data.concentrazione === 'boolean') c.concentrazione = data.concentrazione;
     c.mortePF = data.mortePF || null;
     c.pgLiveAt = data.aggiornatoAt || Date.now();
@@ -5816,7 +5823,8 @@ const Sessione = (() => {
             <div>
               <div style="font-family:var(--font-display);font-size:0.88rem;${isDead ? 'text-decoration:line-through;opacity:0.5;' : ''}">${c.nome}</div>
               ${c.gs ? `<span class="text-xs text-muted">GS ${c.gs}</span>` : ''}
-              ${c.concentrazione ? '<span class="badge badge-blue" style="font-size:0.6rem;">CONC.</span>' : ''}
+              ${c.concentrazione ? '<span class="badge badge-blue" style="font-size:0.6rem;"' + (c.pgLiveConc ? ' title="Concentrazione: ' + _escLive(c.pgLiveConc) + '"' : '') + '>CONC.' + (c.pgLiveConc ? ' ' + _escLive(c.pgLiveConc) : '') + '</span>' : ''}
+              ${c.pgLiveLinked && (c.pgLiveSlot || c.pgLiveIspirazione) ? '<div class="pg-live-risorse">' + [c.pgLiveSlot ? 'Slot ' + _escLive(c.pgLiveSlot) : '', c.pgLiveIspirazione ? 'Ispirazione' : ''].filter(Boolean).join(' · ') + '</div>' : ''}
               ${c.pgLiveLinked ? '<span class="badge badge-success" style="font-size:0.55rem;" title="Collegato alla Scheda PG del giocatore — sincronizzato in tempo reale">● LIVE</span>' : ''}
             </div>
           </div>
@@ -6779,8 +6787,25 @@ const Sessione = (() => {
     return idx >= 0 ? 'aggiornato' : 'aggiunto';
   };
 
+  // PF dal vivo anche nel Party (fuori dallo scontro): arrivano da pg_live via js/pg-da-scheda.js
+  const vivoNelParty = (dati) => {
+    const camp = App.getActiveCampaign(); if (!camp || !camp.party) return;
+    let cambiato = false;
+    const party = camp.party.map(p => {
+      const v = dati[_slugNome(p.nome)];
+      if (!v || typeof v.hp !== 'number' || v.source === 'dm-toolkit') return p;
+      const nuovo = { ...p, hpAttuali: v.hp };
+      if (typeof v.hpMax === 'number' && v.hpMax > 0) nuovo.hpMax = v.hpMax;
+      if (typeof v.ca === 'number') nuovo.ca = v.ca;
+      nuovo.inspirazione = typeof v.ispirazione === 'boolean' ? v.ispirazione : p.inspirazione;
+      if (nuovo.hpAttuali !== p.hpAttuali || nuovo.hpMax !== p.hpMax || nuovo.ca !== p.ca || nuovo.inspirazione !== p.inspirazione) { cambiato = true; return nuovo; }
+      return p;
+    });
+    if (cambiato) { saveParty(party); renderParty(); }
+  };
+
   return {
-    importaDaScheda, slugNome: _slugNome,
+    importaDaScheda, vivoNelParty, slugNome: _slugNome,
     init,
     addPG, editPG, deletePG, submitPG, openPGModal, addPGtoCombat, toggleInspirazione,
     switchPGTab, addPGAction,
