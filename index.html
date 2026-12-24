@@ -17531,7 +17531,7 @@ const WikiSections = (() => {
         (sottoKey ? '<p class="mz-ruolo">' + _escHtml(item[sottoKey]) + '</p>' : '') +
         (fatti ? '<ul class="mz-fatti">' + fatti + '</ul>' : '') +
         '<div class="mz-azioni"><button type="button" class="btn btn-ghost btn-sm" onclick="WikiSections.editCard(\'' + type + '\',\'' + item.id + '\')">' +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifica</button></div>' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifica</button>' + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '') + '</div>' +
         '</div>';
       const testi = lunghi.length ? '<div class="mz-testi">' + lunghi.map(([l, t]) => '<section class="mz-sez"><h3>' + _escHtml(l) + '</h3><div>' + t + '</div></section>').join('') + '</div>'
         : (item.note ? '' : '<div class="mz-testi"><p class="text-muted" style="margin:0;">Nessuna descrizione. Usa Modifica per aggiungerla.</p></div>');
@@ -17565,7 +17565,7 @@ const WikiSections = (() => {
             '<button onclick="WikiSections.editCard(\'' + type + '\',\'' + item.id + '\')" ' +
               'class="btn btn-ghost btn-sm" style="display:flex;align-items:center;gap:4px;">' +
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
-              'Modifica</button>'
+              'Modifica</button>' + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '')
           ) +
           (isEdit ?
             '<button onclick="WikiSections.deleteCard(\'' + type + '\',\'' + item.id + '\')" ' +
@@ -23346,6 +23346,7 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
      runtime (card in Dashboard, pulsante+modal in topbar), senza aggiungere markup qui. -->
 <script src="js/fili-sospesi.js"></script>
 <script src="js/pg-da-scheda.js"></script>
+<script src="js/condividi.js"></script>
 <script src="js/scheda-rapida.js"></script>
 <script src="js/previously-on.js"></script>
 <script src="js/prossime-scadenze.js"></script>

@@ -85,5 +85,8 @@ const PgDaScheda = (() => {
   setInterval(controlla, 3000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) controlla(); });
 
-  return { controlla, disegna };
+  // I giocatori che hanno collegato la scheda (per Mostra ai giocatori)
+  const giocatori = () => { controlla(); return Object.entries(dati || {}).filter(([, v]) => v && v.scheda && v.scheda.nome).map(([slug, v]) => ({ slug, nome: v.scheda.nome })); };
+
+  return { controlla, disegna, giocatori };
 })();

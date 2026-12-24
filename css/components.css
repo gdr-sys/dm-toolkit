@@ -503,3 +503,13 @@
 .pgs-riga .btn { flex-shrink: 0; }
 /* Combattimento: slot e ispirazione del PG collegato a Pocket Hero */
 .pg-live-risorse { font-size: .7rem; color: var(--text-muted); margin-top: 2px; }
+
+/* Mostra ai giocatori (js/condividi.js) */
+.cdv-sez { margin-bottom: var(--space-md); }
+.cdv-et { display: block; font-size: .72rem; font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--text-muted); margin-bottom: 6px; }
+.cdv-scelte { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.cdv-campi { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.cdv-check { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: .9rem; color: var(--text-primary); cursor: pointer; }
+.cdv-check input { width: 18px; height: 18px; accent-color: var(--accent-primary); }
+.cdv-segreto { color: var(--danger-text); }
+.cdv-btn { display: inline-flex; align-items: center; gap: 4px; }
