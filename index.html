@@ -6746,7 +6746,41 @@ const Sessione = (() => {
     Toast.show(`Scontro "${session.nome}" ripreso`, 'success');
   };
 
+  // Aggiunge o aggiorna nel party un PG arrivato da Pocket Hero (canale pg_live, campo scheda).
+  // Riconosce il PG dal nome normalizzato, come la sincronizzazione dal vivo.
+  const importaDaScheda = (sc) => {
+    if (!sc || !sc.nome) return null;
+    const camp = App.getActiveCampaign(); if (!camp) return null;
+    const party = [...(camp.party || [])];
+    const idx = party.findIndex(p => _slugNome(p.nome) === _slugNome(sc.nome));
+    const prima = idx >= 0 ? party[idx] : null;
+    const c = sc.car || {};
+    const data = {
+      ...(prima || { id: 'pg_' + Date.now(), giocatore: '', inspirazione: false, gear: '', talenti: '', noteCombat: '', azioni: [] }),
+      nome: sc.nome,
+      classe: sc.classe || '', livello: Number(sc.livello) || 1, razza: sc.razza || '',
+      hpMax: Number(sc.hpMax) || 0,
+      hpAttuali: typeof sc.hpAttuali === 'number' ? sc.hpAttuali : prima && prima.hpAttuali != null ? Math.min(prima.hpAttuali, Number(sc.hpMax) || prima.hpAttuali) : (Number(sc.hpMax) || 0),
+      ca: Number(sc.ca) || 10,
+      iniziativaBonus: Number(sc.iniziativa) || 0,
+      percezionePassiva: Number(sc.percezione) || 10,
+      investigazionePassiva: Number(sc.investigazione) || 10,
+      intuizionePassiva: Number(sc.intuizione) || 10,
+      velocita: sc.velocita || '', profBonus: sc.prof || '',
+      str: c.str || '', dex: c.dex || '', con: c.con || '', int_: c.int || '', wis: c.wis || '', cha: c.cha || '',
+      savingThrows: sc.ts || '', skills: sc.abilita || '',
+      daScheda: true,
+    };
+    if (idx >= 0) party[idx] = data; else party.push(data);
+    saveParty(party);
+    _syncPgFromParty(App.getActiveCampaign(), data);
+    renderParty();
+    _startPgLiveSync();
+    return idx >= 0 ? 'aggiornato' : 'aggiunto';
+  };
+
   return {
+    importaDaScheda, slugNome: _slugNome,
     init,
     addPG, editPG, deletePG, submitPG, openPGModal, addPGtoCombat, toggleInspirazione,
     switchPGTab, addPGAction,
@@ -23286,6 +23320,7 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <!-- Funzionalita' aggiuntive in file separati: costruiscono la propria interfaccia a
      runtime (card in Dashboard, pulsante+modal in topbar), senza aggiungere markup qui. -->
 <script src="js/fili-sospesi.js"></script>
+<script src="js/pg-da-scheda.js"></script>
 <script src="js/scheda-rapida.js"></script>
 <script src="js/previously-on.js"></script>
 <script src="js/prossime-scadenze.js"></script>

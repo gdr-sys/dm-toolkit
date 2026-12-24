@@ -491,3 +491,13 @@
   0%, 100% { opacity: 1; }
   50%       { opacity: 0.5; }
 }
+
+/* PG arrivati da Pocket Hero, sopra il Party di Sessione Live (js/pg-da-scheda.js) */
+.pgs-box { margin-bottom: var(--space-sm); padding: var(--space-sm) var(--space-md); border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--bg-secondary); }
+.pgs-titolo { font-family: var(--font-display); font-weight: 600; font-size: .92rem; color: var(--text-primary); }
+.pgs-spiega { margin: 2px 0 var(--space-sm); font-size: .8rem; color: var(--text-muted); }
+.pgs-riga { display: flex; align-items: center; gap: var(--space-sm); padding: 8px 0; border-top: 1px solid var(--border); }
+.pgs-testo { flex: 1; min-width: 0; }
+.pgs-nome { font-weight: 600; color: var(--text-primary); }
+.pgs-info { font-size: .8rem; color: var(--text-secondary, var(--text-muted)); }
+.pgs-riga .btn { flex-shrink: 0; }
