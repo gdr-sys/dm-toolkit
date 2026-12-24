@@ -325,6 +325,7 @@ I dati di gioco provengono dal System Reference Document (SRD) di D&D 5e di Wiza
 
 - [Pocket Bestiary](https://pocket-bestiary.pages.dev/): tutti i mostri di D&D 5e, 2014 e 2024, con cambio del GS e carte da stampare.
 - [Pocket Inventory](https://pocket-inventory.pages.dev/): oggetti magici ed equipaggiamento di D&D 5e, 2014 e 2024, con carte da dare ai giocatori.
+- [Pocket Hero](https://pocket-hero.pages.dev/): la scheda del personaggio per chi gioca, D&D 5e 2014 e 2024, collegata dal vivo alla campagna.
 - [Pocket Grimoire](https://pocket-grimoire.pages.dev/): gli incantesimi, anche homebrew, come carte da stampare.
 
 ## Sostieni il progetto
