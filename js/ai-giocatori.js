@@ -93,7 +93,6 @@ const AiGiocatori = (() => {
     if (!codice() || !db()) { Toast.show('Serve la campagna condivisa (Collabora) e internet', 'warning'); return; }
     modo = m; prima = dati || null;
     riempi();
-    document.body.appendChild(finestra()); // davanti alla finestra da cui si arriva (scena, schermo)
     Modal.open('ai-giocatori');
   };
   const riempi = () => {

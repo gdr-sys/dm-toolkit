@@ -4198,11 +4198,12 @@ const App = (() => {
     const actionsEl = document.getElementById('campaign-grid-actions');
     // Importa, backup ed esempio: azioni di servizio, raccolte nel menu "Importa e backup"
     if (actionsEl) actionsEl.innerHTML = `
-      <button type="button" role="menuitem" onclick="HomeMenu.chiudi();App.importCampaignFromFile()">Importa una campagna da file</button>
+      <button type="button" role="menuitem" onclick="HomeMenu.chiudi();App.importCampaignFromFile()">Importa una campagna o un'avventura da file</button>
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();ImportaApp.apri('nuova')">Importa da un'altra app (Obsidian, Notion, Documenti)</button>
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();BackupSystem.exportAll()">Scarica un backup di tutto</button>
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();BackupSystem.openImport()">Ripristina un backup</button>
       ${activeCampaign ? '<button type="button" role="menuitem" onclick="HomeMenu.chiudi();ExportMarkdown.exportAll()">Esporta la Wiki in Markdown (Obsidian)</button>' : ''}
+      ${activeCampaign ? `<button type="button" role="menuitem" onclick="HomeMenu.chiudi();Avventura.esporta('${activeCampaign.id}','altri')">Manda la campagna a un altro master</button>` : ''}
       <hr>
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();CampagnaDemo.crea()">${campaigns.some(c => c.demo || c.name === 'Le Ceneri di Valmora') ? 'Apri la campagna di esempio' : 'Crea la campagna di esempio'}</button>
     `;
@@ -4293,7 +4294,7 @@ const App = (() => {
           <div class="hn-riga-azioni">
             <button type="button" class="btn btn-primary btn-sm" onclick="App.openCampaign('${camp.id}')">Apri</button>
             <button type="button" class="btn btn-ghost btn-sm" onclick="App.editCampaign('${camp.id}')">Modifica</button>
-            <button type="button" class="btn btn-ghost btn-sm" onclick="Storage.exportCampaign('${camp.id}')">Esporta</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="Avventura.esporta('${camp.id}')">Esporta</button>
             <button type="button" class="btn btn-ghost btn-sm hn-elimina" onclick="App.confirmDeleteCampaign('${camp.id}')">Elimina</button>
           </div>`;
         grid.appendChild(card);
@@ -4308,7 +4309,7 @@ const App = (() => {
           <div class="hn-azioni-c">
             <button type="button" class="btn btn-primary btn-lg" onclick="App.openCampaign('${camp.id}')">Apri la dashboard</button>
             <button type="button" class="btn btn-ghost btn-lg" onclick="App.editCampaign('${camp.id}')">Modifica</button>
-            <button type="button" class="btn btn-ghost btn-lg" onclick="Storage.exportCampaign('${camp.id}')">Esporta</button>
+            <button type="button" class="btn btn-ghost btn-lg" onclick="Avventura.esporta('${camp.id}')">Esporta</button>
             <button type="button" class="btn btn-ghost btn-lg hn-elimina" onclick="App.confirmDeleteCampaign('${camp.id}')">Elimina</button>
           </div>
         </div>
@@ -4502,6 +4503,7 @@ const openCampaign = (id) => {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
+        if (Avventura.ricevi(ev.target.result)) return; // un'avventura di un altro master: prima si guarda
         const camp = Storage.importCampaign(ev.target.result);
         if (camp) {
           renderHomePage();
@@ -23204,6 +23206,7 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/cartografo.js"></script>
 <script src="js/scene-pronte.js"></script>
 <script src="js/negozi.js"></script>
+<script src="js/avventura.js"></script>
 <script src="js/crea-immagine.js"></script>
 <script src="js/immagini-schede.js"></script>
 <script src="js/scrittoio.js"></script>
