@@ -1728,6 +1728,13 @@
                 <div style="font-size:0.7rem;color:var(--text-muted);">Trova i nomi scritti nei testi e collegali</div>
               </div>
             </div>
+            <div class="card" role="button" tabindex="0" style="cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:10px;border-style:dashed;" onclick="AncoraDaUsare.apri()" onkeydown="if(event.key==='Enter'){this.click()}">
+              <span style="color:var(--text-muted);"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg></span>
+              <div>
+                <div style="font-weight:600;font-size:0.82rem;">Ancora da usare</div>
+                <div style="font-size:0.7rem;color:var(--text-muted);">Quello che hai preparato e non è mai comparso</div>
+              </div>
+            </div>
             <div class="card" role="button" tabindex="0" style="cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:10px;border-style:dashed;" onclick="WikiTemplate.apri()" onkeydown="if(event.key==='Enter'){this.click()}">
               <span style="color:var(--text-muted);"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span>
               <div>
@@ -23380,6 +23387,7 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/immagine-homebrew.js"></script>
 <script src="js/wiki-strumenti.js"></script>
 <script src="js/nomi-da-collegare.js"></script>
+<script src="js/ancora-da-usare.js"></script>
 <script src="js/importa-lettori.js"></script>
 <script src="js/importa-app.js"></script>
 <script src="js/wiki-trash-ui.js"></script>

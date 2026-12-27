@@ -27,6 +27,9 @@ const NomiDaCollegare = (() => {
       const nome = String(x.nome || '').trim();
       if (nome.length < 3) return;
       v.push({ t, id: x.id, nome, cerca: nome });
+      // "Il Tino Rovesciato" nei testi diventa "al Tino Rovesciato"
+      const senza = nome.replace(/^(il|lo|la|i|gli|le)\s+|^l['’]\s*/i, '');
+      if (senza !== nome && /\S\s+\S/.test(senza)) v.push({ t, id: x.id, nome, cerca: senza, parte: true });
       if (t === 'png' || t === 'pg') nome.split(/[\s"“”«»(),]+/).filter((p) => p.length >= 4 && /^\p{Lu}/u.test(p) && !TITOLI.has(p.toLowerCase()) && p !== nome).forEach((p) => { (parole[p] = parole[p] || []).push({ t, id: x.id, nome, cerca: p, parte: true }); });
     }));
     (c.homebrew || []).forEach((x) => { const nome = String(x.nome || '').trim(); if (nome.length >= 3) v.push({ t: 'homebrew', id: x.id, nome, cerca: nome }); });
@@ -169,5 +172,5 @@ const NomiDaCollegare = (() => {
     .ndc-riga small { display:block; font-size:0.8rem; color:var(--text-secondary); } .ndc-riga:has(input:not(:checked)) > span { opacity:0.55; }
     #modal-nomi-collegare .modal-footer { flex-wrap:wrap; }`;
   document.head.appendChild(st);
-  return { trova, apri, conferma, annulla, riproponi, pulsante, _conta };
+  return { trova, apri, conferma, annulla, riproponi, pulsante, _conta, _voci };
 })();
