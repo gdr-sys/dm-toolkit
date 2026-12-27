@@ -1279,7 +1279,8 @@
 
       <div id="comp-content" style="min-height:100vh;">
         <!-- Tabs -->
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-md);margin-bottom:var(--space-md);">
+        <!-- Questa parte e' alta uguale in ogni sezione: cambiando scheda l'elenco non deve saltare -->
+        <div class="comp-testa">
           <div class="tabs" style="flex-wrap:wrap;">
             <button class="tab-btn active" id="comp-tab-monsters"    onclick="Compendio.switchTab('monsters')">Mostri</button>
             <button class="tab-btn"        id="comp-tab-magic_items" onclick="Compendio.switchTab('magic_items')">Oggetti Magici</button>
@@ -1290,7 +1291,7 @@
             <button class="tab-btn"        id="comp-tab-velocita"  onclick="Compendio.switchTab('velocita')">Velocità</button>
             <button class="tab-btn"        id="comp-tab-cerca"       onclick="Compendio.switchTab('cerca')">Cerca tutto</button>
           </div>
-          <div style="display:flex;align-items:center;gap:var(--space-sm);">
+          <div class="comp-stato">
             <span class="badge badge-muted" id="comp-sistema-badge">5.5e (2024)</span>
             <select id="comp-sistema-select" class="form-select" style="width:auto;font-size:0.75rem;"
               onchange="Compendio.changeSistema(this.value)">
@@ -1308,10 +1309,11 @@
 
         <!-- Filtri Mostri -->
         <div id="comp-filters-monsters" class="comp-filters">
-          <div style="position:relative;display:inline-flex;align-items:center;flex:1;min-width:0;">
-            <input autocomplete="off" type="text" id="comp-search-monsters" class="form-input" placeholder="Cerca mostro..." style="flex:1;min-width:180px;" oninput="Compendio.onSearch('monsters')">
-            <button onclick="document.getElementById('comp-search-monsters').value='';Compendio.onSearch('monsters')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.85rem;padding:2px 4px;line-height:1;border-radius:var(--radius-sm);" title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <div class="comp-cerca">
+            <input autocomplete="off" type="text" id="comp-search-monsters" class="form-input" placeholder="Cerca mostro..."  oninput="Compendio.onSearch('monsters')">
+            <button onclick="document.getElementById('comp-search-monsters').value='';Compendio.onSearch('monsters')"  title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
+          <div class="comp-scelte">
           <select class="form-select" id="comp-filter-tipo-monsters" style="width:auto;" onchange="Compendio.onFilter('monsters','tipo',this.value)">
             <option value="">Tutti i tipi</option>
           </select>
@@ -1321,14 +1323,16 @@
           <select class="form-select" id="comp-filter-gs-max" style="width:auto;" onchange="Compendio.onFilter('monsters','gs_max',this.value)">
             <option value="">GS max</option>
           </select>
+          </div>
         </div>
 
         <!-- Filtri Oggetti Magici -->
         <div id="comp-filters-magic_items" class="comp-filters hidden">
-          <div style="position:relative;display:inline-flex;align-items:center;flex:1;min-width:0;">
-            <input autocomplete="off" type="text" id="comp-search-magic_items" class="form-input" placeholder="Cerca oggetto..." style="flex:1;min-width:180px;" oninput="Compendio.onSearch('magic_items')">
-            <button onclick="document.getElementById('comp-search-magic_items').value='';Compendio.onSearch('magic_items')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.85rem;padding:2px 4px;line-height:1;border-radius:var(--radius-sm);" title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <div class="comp-cerca">
+            <input autocomplete="off" type="text" id="comp-search-magic_items" class="form-input" placeholder="Cerca oggetto..."  oninput="Compendio.onSearch('magic_items')">
+            <button onclick="document.getElementById('comp-search-magic_items').value='';Compendio.onSearch('magic_items')"  title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
+          <div class="comp-scelte">
           <select class="form-select" id="comp-filter-tipo-magic" style="width:auto;" onchange="Compendio.onFilter('magic_items','tipo_base',this.value)">
             <option value="">Tutti i tipi</option>
           </select>
@@ -1342,28 +1346,32 @@
             <option value="manufatto">Manufatto</option>
             <option value="variabile">Variabile</option>
           </select>
+          </div>
         </div>
 
         <!-- Filtri Equipaggiamento -->
         <div id="comp-filters-equipment" class="comp-filters hidden">
-          <div style="position:relative;display:inline-flex;align-items:center;flex:1;min-width:0;">
-            <input autocomplete="off" type="text" id="comp-search-equipment" class="form-input" placeholder="Cerca equipaggiamento..." style="flex:1;min-width:180px;" oninput="Compendio.onSearch('equipment')">
-            <button onclick="document.getElementById('comp-search-equipment').value='';Compendio.onSearch('equipment')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.85rem;padding:2px 4px;line-height:1;border-radius:var(--radius-sm);" title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <div class="comp-cerca">
+            <input autocomplete="off" type="text" id="comp-search-equipment" class="form-input" placeholder="Cerca equipaggiamento..."  oninput="Compendio.onSearch('equipment')">
+            <button onclick="document.getElementById('comp-search-equipment').value='';Compendio.onSearch('equipment')"  title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
+          <div class="comp-scelte">
           <select class="form-select" id="comp-filter-tipo-equip" style="width:auto;" onchange="Compendio.onFilter('equipment','tipo',this.value)">
             <option value="">Tutti i tipi</option>
           </select>
           <select class="form-select" id="comp-filter-cat-equip" style="width:auto;" onchange="Compendio.onFilter('equipment','categoria',this.value)">
             <option value="">Tutte le categorie</option>
           </select>
+          </div>
         </div>
 
         <!-- Filtri Incantesimi -->
         <div id="comp-filters-spells" class="comp-filters hidden">
-          <div style="position:relative;display:inline-flex;align-items:center;flex:1;min-width:0;">
-            <input autocomplete="off" type="text" id="comp-search-spells" class="form-input" placeholder="Cerca incantesimo..." style="flex:1;min-width:180px;" oninput="Compendio.onSearch('spells')">
-            <button onclick="document.getElementById('comp-search-spells').value='';Compendio.onSearch('spells')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.85rem;padding:2px 4px;line-height:1;border-radius:var(--radius-sm);" title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <div class="comp-cerca">
+            <input autocomplete="off" type="text" id="comp-search-spells" class="form-input" placeholder="Cerca incantesimo..."  oninput="Compendio.onSearch('spells')">
+            <button onclick="document.getElementById('comp-search-spells').value='';Compendio.onSearch('spells')"  title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
+          <div class="comp-scelte">
           <select class="form-select" id="comp-filter-livello-spells" style="width:auto;" onchange="Compendio.onFilter('spells','livello',this.value)">
             <option value="">Tutti i livelli</option>
             <option value="0">Trucchetti (0)</option>
@@ -1380,14 +1388,16 @@
           <label style="display:flex;align-items:center;gap:4px;font-size:0.78rem;cursor:pointer;">
             <input type="checkbox" id="comp-filter-ritual-spells" onchange="Compendio.onFilter('spells','rituale',this.checked?'true':'')"> Solo rituali
           </label>
+          </div>
         </div>
 
         <!-- Filtri Homebrew -->
         <div id="comp-filters-homebrew" class="comp-filters hidden">
-          <div style="position:relative;display:inline-flex;align-items:center;flex:1;min-width:0;">
-            <input autocomplete="off" type="text" id="comp-search-homebrew" class="form-input" placeholder="Cerca homebrew..." style="flex:1;min-width:150px;" oninput="Compendio.onSearch('homebrew')">
-            <button onclick="document.getElementById('comp-search-homebrew').value='';Compendio.onSearch('homebrew')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.85rem;padding:2px 4px;line-height:1;border-radius:var(--radius-sm);" title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <div class="comp-cerca">
+            <input autocomplete="off" type="text" id="comp-search-homebrew" class="form-input" placeholder="Cerca homebrew..."  oninput="Compendio.onSearch('homebrew')">
+            <button onclick="document.getElementById('comp-search-homebrew').value='';Compendio.onSearch('homebrew')"  title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
+          <div class="comp-scelte">
           <select class="form-select" id="comp-filter-cat-homebrew" style="width:auto;" onchange="Compendio.onFilter('homebrew','categoria',this.value)">
             <option value="">Tutte le categorie</option>
             <option value="monsters">Mostri</option>
@@ -1398,45 +1408,41 @@
             <option value="altro">Altro</option>
           </select>
           <button class="btn btn-primary btn-sm" onclick="Compendio.openHomebrewModal()">+ Aggiungi</button>
+          </div>
         </div>
 
         <!-- Filtri Cerca tutto -->
         <div id="comp-filters-cerca" class="comp-filters hidden">
-          <div style="position:relative;display:inline-flex;align-items:center;flex:1;min-width:0;">
-            <input autocomplete="off" type="text" id="comp-search-cerca" class="form-input" placeholder="Cerca in tutto il Compendio..." style="flex:1;min-width:200px;"
+          <div class="comp-cerca">
+            <input autocomplete="off" type="text" id="comp-search-cerca" class="form-input" placeholder="Cerca in tutto il Compendio..." 
             oninput="Compendio.onSearch('cerca')" autofocus>
-            <button onclick="document.getElementById('comp-search-cerca').value='';Compendio.onSearch('cerca')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.85rem;padding:2px 4px;line-height:1;border-radius:var(--radius-sm);" title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+            <button onclick="document.getElementById('comp-search-cerca').value='';Compendio.onSearch('cerca')"  title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
+          <div class="comp-scelte">
           <span class="text-muted text-sm" id="comp-count-cerca" style="white-space:nowrap;"></span>
+          </div>
         </div>
 
         <!-- Filtri Regole -->
         <div id="comp-filters-rules" class="comp-filters hidden">
-          <div style="position:relative;display:inline-flex;align-items:center;flex:1;min-width:0;">
-            <input autocomplete="off" type="text" id="comp-search-rules" class="form-input" placeholder="Cerca regola..." style="flex:1;min-width:180px;" oninput="Compendio.onSearch('rules')">
-            <button onclick="document.getElementById('comp-search-rules').value='';Compendio.onSearch('rules')" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.85rem;padding:2px 4px;line-height:1;border-radius:var(--radius-sm);" title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <div class="comp-cerca">
+            <input autocomplete="off" type="text" id="comp-search-rules" class="form-input" placeholder="Cerca regola..."  oninput="Compendio.onSearch('rules')">
+            <button onclick="document.getElementById('comp-search-rules').value='';Compendio.onSearch('rules')"  title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
+          <div class="comp-scelte">
           <select class="form-select" id="comp-filter-cat-rules" style="width:auto;" onchange="Compendio.onFilter('rules','categoria',this.value)">
             <option value="">Tutte le categorie</option>
           </select>
+          </div>
         </div>
 
-        <!-- Liste -->
-        <div class="tab-content active" id="comp-panel-monsters">
-          <div id="comp-list-monsters" class="comp-list"></div>
-        </div>
-        <div class="tab-content" id="comp-panel-magic_items">
-          <div id="comp-list-magic" class="comp-list"></div>
-        </div>
-        <div class="tab-content" id="comp-panel-equipment">
-          <div id="comp-list-equip" class="comp-list"></div>
-        </div>
-        <div class="tab-content" id="comp-panel-velocita">
-          <div class="comp-filters" style="flex-wrap:wrap;gap:6px;">
-            <div style="position:relative;display:inline-flex;align-items:center;flex:1;min-width:0;">
-            <input autocomplete="off" type="text" id="vel-search" class="form-input" placeholder="Cerca creatura o veicolo..." oninput="Compendio.searchVelocita()" style="flex:1;min-width:160px;">
-            <button onclick="document.getElementById('vel-search').value='';Compendio.searchVelocita()" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:0.85rem;padding:2px 4px;line-height:1;border-radius:var(--radius-sm);" title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+        <!-- Filtri Velocità -->
+        <div id="comp-filters-velocita" class="comp-filters hidden">
+          <div class="comp-cerca">
+            <input autocomplete="off" type="text" id="vel-search" class="form-input" placeholder="Cerca creatura o veicolo..." oninput="Compendio.searchVelocita()" >
+            <button onclick="document.getElementById('vel-search').value='';Compendio.searchVelocita()"  title="Cancella"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
+          <div class="comp-scelte">
             <select id="vel-cat" class="form-select" onchange="Compendio.searchVelocita()" style="width:auto;font-size:0.8rem;">
               <option value="">Tutti i tipi</option>
               <option value="terrestri">Terrestri</option>
@@ -1453,6 +1459,19 @@
               <option value="24h">24 ore (km)</option>
             </select>
           </div>
+        </div>
+
+        <!-- Liste -->
+        <div class="tab-content active" id="comp-panel-monsters">
+          <div id="comp-list-monsters" class="comp-list"></div>
+        </div>
+        <div class="tab-content" id="comp-panel-magic_items">
+          <div id="comp-list-magic" class="comp-list"></div>
+        </div>
+        <div class="tab-content" id="comp-panel-equipment">
+          <div id="comp-list-equip" class="comp-list"></div>
+        </div>
+        <div class="tab-content" id="comp-panel-velocita">
           <div id="vel-generic-wrap" style="margin-bottom:var(--space-sm);">
             <div class="comp-cat-header">Montura generica — per velocità base</div>
             <div class="comp-list" id="vel-generic-list"></div>

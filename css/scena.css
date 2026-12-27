@@ -858,3 +858,27 @@ button[onclick*="').value='';Compendio.onSearch("] { min-width: 32px; min-height
 .pa-isp { margin-top: 12px; min-height: 44px; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: color-mix(in oklch, var(--text-primary) 9%, transparent); color: var(--text-primary); font: 600 .95rem var(--font-body); cursor: pointer; }
 .pa-isp:hover { background: color-mix(in oklch, var(--text-primary) 16%, transparent); }
 .pa-isp[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-primary); }
+
+/* Compendio: schede, conteggio e filtri occupano lo stesso spazio in ogni sezione.
+   Le misure dipendono solo dalla larghezza dello schermo, mai da cosa c'e' scritto dentro,
+   cosi' passando da una scheda all'altra l'elenco parte sempre alla stessa altezza. */
+.comp-testa { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; }
+.comp-testa .tabs { max-width: 100%; }
+.comp-stato { flex: 1 1 22em; min-width: 0; height: 40px; display: flex; align-items: center; gap: 10px; white-space: nowrap; overflow: hidden; }
+#page-compendio .comp-filters { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px 44px; gap: 8px; padding: 12px; }
+#page-compendio .comp-filters.hidden { display: none !important; }
+.comp-cerca { position: relative; min-width: 0; height: 44px; }
+.comp-cerca .form-input { width: 100%; height: 44px; margin: 0; padding-right: 46px; font-size: 1rem; }
+.comp-cerca button { position: absolute; right: 0; top: 0; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--text-secondary); font-size: 1rem; line-height: 1; cursor: pointer; }
+.comp-cerca button:hover { color: var(--text-primary); }
+.comp-scelte { min-width: 0; height: 44px; display: flex; align-items: center; gap: 8px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+.comp-scelte::-webkit-scrollbar { display: none; }
+#page-compendio .comp-scelte > * { flex: 0 0 auto; margin: 0; }
+#page-compendio .comp-scelte .form-select { height: 44px; max-width: 15em; font-size: .95rem; }
+#page-compendio .comp-scelte .btn { min-height: 44px; white-space: nowrap; }
+.comp-scelte label { min-height: 44px; padding-right: 8px; font-size: .95rem !important; white-space: nowrap; }
+@media (max-width: 1099px) { .comp-scelte .btn-primary { order: -1; } }
+@media (min-width: 1100px) { #page-compendio .comp-filters { grid-template-columns: minmax(240px, 1fr) auto; grid-template-rows: 44px; } }
+@media (max-width: 599px) { #page-compendio .comp-scelte .form-select { max-width: 9.5em; } }
+#comp-count-cerca:empty::before { content: 'Mostri, oggetti, equipaggiamento, regole e incantesimi insieme'; }
+#comp-count-cerca { font-size: .95rem; }
