@@ -136,6 +136,21 @@ const Musica = (() => {
       '<iframe src="' + _esc(src) + '" title="' + _esc(t.nome) + '" allow="autoplay; encrypted-media"></iframe>';
     b.addEventListener('click', (e) => { const a = e.target.closest('[data-lm]'); if (!a) return; if (a.dataset.lm === 'chiudi') { b.remove(); return; } a.textContent = b.classList.toggle('ridotto') ? 'Ingrandisci' : 'Riduci'; });
     document.body.appendChild(b);
+    clearInterval(_giro); _giro = setInterval(_posa, 300); _posa();
+  };
+  // Con una finestra aperta il lettore sta sopra i suoi pulsanti in fondo, e il contenuto scorre fin sopra di lui
+  let _giro = 0, _corpo = null;
+  const _posa = () => {
+    const b = document.getElementById('lettore-musica');
+    const f = b && [...document.querySelectorAll('.modal-overlay .modal')].filter((x) => x.getClientRects().length).pop();
+    const corpo = f ? f.querySelector('.modal-body') : null;
+    if (_corpo && _corpo !== corpo) { _corpo.style.removeProperty('padding-bottom'); _corpo = null; }
+    if (!b) { clearInterval(_giro); return; }
+    if (!f) { b.style.right = b.style.bottom = ''; return; }
+    const r = f.getBoundingClientRect(), p = [...f.querySelectorAll('.modal-footer')].filter((x) => x.getClientRects().length).pop()?.getBoundingClientRect();
+    b.style.right = Math.max(12, innerWidth - r.right + 12) + 'px';
+    b.style.bottom = Math.max(12, innerHeight - (p ? p.top : r.bottom) + 12) + 'px';
+    if (corpo) { _corpo = corpo; corpo.style.setProperty('padding-bottom', b.offsetHeight + 24 + 'px', 'important'); }
   };
   document.addEventListener('campagna-cambiata', () => lettore(null));
 

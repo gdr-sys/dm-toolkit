@@ -113,9 +113,6 @@ const ScenePlanner = (() => {
     _vista = vista || (scritta ? 'tavolo' : 'modifica');
     disegna(); $('sp-corpo').scrollTop = 0; Modal.open('scena');
   };
-  // Il lettore della musica sta appena sopra i pulsanti in fondo, senza coprirli
-  const _posa = () => { const p = $('sp-piede'), r = p && p.getBoundingClientRect(); if (!r || !r.width) return; document.body.style.setProperty('--lm-giu', innerHeight - r.top + 12 + 'px'); document.body.style.setProperty('--lm-dx', innerWidth - r.right + 12 + 'px'); };
-  addEventListener('resize', _posa);
   const disegna = () => {
     const b = scena(); if (!b) { Modal.close('scena'); return; }
     const l = scene(), i = l.indexOf(b);
@@ -123,7 +120,6 @@ const ScenePlanner = (() => {
     $('sp-sotto').textContent = ['Scena ' + (i + 1) + ' di ' + l.length, TIPI[b.tipo], b.titolo && nome(luogo(b.luogoId))].filter(Boolean).join(' · ');
     const v = (k, t) => '<button type="button" role="tab" aria-selected="' + (_vista === k) + '" data-sp="vista" data-v="' + k + '">' + t + '</button>';
     $('sp-corpo').innerHTML = '<div class="sp-viste" role="tablist">' + v('tavolo', 'Al tavolo') + v('modifica', 'Modifica') + '</div>' + (_vista === 'tavolo' ? alTavolo(b) : modifica(b));
-    requestAnimationFrame(_posa);
     $('sp-piede').innerHTML = _vista === 'tavolo' ? piede(b, l, i) : '<span class="sp-salvato">Si salva da sola mentre scrivi</span><button type="button" class="btn btn-primary" data-sp="vista" data-v="tavolo">Vedi al tavolo</button>';
   };
 
@@ -352,9 +348,7 @@ const ScenePlanner = (() => {
       #lettore-musica { position:fixed; right:16px; bottom:16px; z-index:1050; width:280px; padding:10px; border-radius:20px; background:var(--bg-secondary); color:var(--text-primary); box-shadow:0 18px 40px -16px rgba(0,0,0,.55); }
       #lettore-musica iframe { display:block; width:100%; aspect-ratio:16/9; border:0; border-radius:12px; background:#000; } .lm-testa { display:flex; align-items:center; gap:6px; margin-bottom:8px; } .lm-testa strong { flex:1; min-width:0; font-size:0.92rem; line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; } .lm-testa .btn { min-height:44px; padding:8px 12px; font-size:0.88rem; }
       #lettore-musica.ridotto { width:auto; max-width:calc(100vw - 32px); display:flex; align-items:center; gap:10px; padding:8px; } #lettore-musica.ridotto iframe { width:112px; order:-1; } #lettore-musica.ridotto .lm-testa { margin:0; } #lettore-musica.ridotto strong { max-width:130px; }
-      body:has(#lettore-musica) #modal-scena .modal-body { padding-bottom:220px; } body:has(#lettore-musica.ridotto) #modal-scena .modal-body { padding-bottom:90px; }
       @media (max-width:900px) { #lettore-musica { bottom:calc(var(--mobile-nav-height, 56px) + 12px); } }
-      body:has(#modal-scena[style*="flex"]) #lettore-musica { right:var(--lm-dx, 16px); bottom:var(--lm-giu, 90px); }
       #modal-scena .modal { display:flex; flex-direction:column; overflow:hidden !important; padding-bottom:0 !important; } #modal-scena .modal-body { flex:1 1 auto; min-height:0; overflow-y:auto; } #modal-scena :is(.modal-header, .modal-footer) { flex:none; position:static; }
       @media (max-width:560px) { .sp-viste { display:flex; } .sp-viste button { flex:1; } .sp-copione section { padding:14px; } #modal-scena .modal-footer .btn { flex:1 1 100%; justify-content:space-between; } #modal-scena .modal-footer .btn:not(.sp-vai) { justify-content:center; } }
     `;

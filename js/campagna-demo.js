@@ -15,6 +15,80 @@
 const CampagnaDemo = (() => {
   const NOME = 'Le Ceneri di Valmora';
 
+  // Le cose nuove dell'app dentro la campagna di esempio: scene con piu' strade, uno scontro pronto,
+  // negozi, un documento dello Scrittoio, un oggetto e un mostro inventati.
+  const novita = (ora) => ({
+    homebrew: [
+      { id: 'hb_demo1', categoria: 'magic_items', nome: 'Amuleto della Brace', rarita: 'non comune', tipo_base: 'Oggetto meraviglioso', sintonia: true, sintonia_con: '', creatoAt: ora,
+        descrizione: 'Un disco di ferro nero, sempre tiepido, con al centro una scheggia di brace che non si spegne. Lo portano i Custodi della Cenere sotto la camicia.\n\nChi lo indossa ha resistenza ai danni da fuoco. Una volta al giorno, come azione, può far tacere una fiamma grande al massimo quanto un falò.\n\nMadre Cinerea sente dove si trova ogni amuleto, entro un chilometro.' },
+      { id: 'hb_demo2', categoria: 'monsters', nome: 'Ombra di Cenere', dimensione: 'Media', tipo: 'Elementale', allineamento: 'Neutrale Malvagio', ca: '13', pf: '27', velocita: '9 m, volare 9 m (fluttuare)', gs: '1', stat1: '10/16/14', stat2: '6/10/8', ts: '', sensi: 'Scurovisione 18 m, Percezione passiva 10', lingue: 'Capisce l\'Ignan ma non parla', immunitaDanni: 'Fuoco, veleno', immunitaCond: 'Avvelenato, prono', creatoAt: ora,
+        tratti: 'Corpo di cenere. L\'ombra può passare da qualsiasi fessura larga almeno 2 centimetri.\nTeme l\'acqua. Se riceve almeno un secchio d\'acqua, ha svantaggio ai tiri per colpire fino alla fine del suo turno successivo.',
+        azioni: 'Artiglio rovente. Tiro per colpire in mischia: +5, portata 1,5 m. Colpito: 6 (1d6 + 3) danni taglienti più 3 (1d6) danni da fuoco.\nNube soffocante (ricarica 5-6). Ogni creatura entro 3 metri fa un tiro salvezza su Costituzione CD 12 o è accecata fino alla fine del suo prossimo turno.',
+        descrizione: 'Quello che resta di chi è morto nella cripta con un amuleto al collo.' },
+    ],
+    combatSessions: [
+      { id: 'cs_demo1', nome: 'Le ombre della cripta', status: 'salvato', round: 1, currentTurn: 0, createdAt: ora, savedAt: ora, combatants: [1, 2, 3].map((n) => (
+        { id: 'c_demo' + n, nome: 'Ombra di Cenere #' + n, tipo: 'mostro', hp: 27, maxHp: 27, ca: 13, gs: '1', iniziativa: [17, 12, 8][n - 1], iniziativaBonus: 3, condizioni: [], concentrazione: false, note: '', homebrewId: 'hb_demo2' })) },
+    ],
+    // Un listino libero (non sta in nessun Luogo) e una bottega dentro Corvara
+    negozi: [
+      { id: 'neg_demo1', nome: 'Il carro di Rocco', nota: 'Si ferma dove capita. Se i cavalli sono nervosi, sta per succedere qualcosa.', variazione: 10, creatoAt: ora, oggetti: [
+        { id: 'og_demo1', nome: 'Razioni (1 giorno)', qta: '20', prezzo: '5 ma' },
+        { id: 'og_demo2', nome: 'Corda di canapa (15 m)', qta: '3', prezzo: '1 mo' },
+        { id: 'og_demo3', nome: 'Panno bagnato per il viso', qta: '8', prezzo: '2 ma', nota: 'Vantaggio ai tiri salvezza contro fumo e cenere, finché resta umido.' },
+        { id: 'og_demo4', nome: 'Vino di Valmora, bottiglia', qta: '12', prezzo: '3 mo', nota: 'Sa un po\' di zolfo. A Corvara vale il triplo.' } ] },
+    ],
+    bottega: { id: 'neg_demo2', nome: 'La fucina di Dalia', nota: 'Toccate pure le lame. Dalla parte del manico.', variazione: 0, creatoAt: ora, oggetti: [
+      { id: 'og_demo5', nome: 'Pozione di guarigione', qta: '4', prezzo: '50 mo', nota: 'Rossa, sa di ciliegia: 2d4 + 2 punti ferita.' },
+      { id: 'og_demo6', nome: 'Spada corta della guardia', qta: '2', prezzo: '10 mo' },
+      { id: 'og_demo7', nome: 'Scudo annerito', qta: '1', prezzo: '10 mo', nota: 'Ha già fermato una fiammata. Si vede.' },
+      { id: 'og_demo8', nome: 'Amuleto della Brace', qta: '1', prezzo: '180 mo', nota: 'Sequestrato a un pellegrino. Dalia non sa cosa sia.' },
+      { id: 'og_demo9', nome: 'Lasciapassare per la valle', qta: '', prezzo: '', nota: 'Non è in vendita. Si può meritare.' } ] },
+    lore: [
+      { id: 'n_demo5', titolo: 'La lettera di Elio', categoria: 'Documenti', tags: ['documenti'], creatoAt: ora, aggiornatoAt: ora,
+        contenuto: '<p><strong>Mamma,</strong></p><p>non cercarmi. Ho preso il mantello buono perché lassù di notte fa freddo, anche se la montagna brucia.</p><p>Lei dice che chi porta l\'amuleto non avrà paura quando succederà. Io ce l\'ho, la paura. Ma ho visto la chiave di bronzo, e so quale porta apre.</p><p>Se torna quel monaco vecchio, digli che gli anelli sono due, ormai.</p><p><em>Elio</em></p>',
+        scrittoio: { voce: 'lettera', op: { seme: 742814, carta: 'pergamena', eta: 'vissuta', effetto: 'nessuno', sigillo: '', titolo: 'Mamma,',
+          corpo: 'non cercarmi. Ho preso il mantello buono perché lassù di notte fa freddo, anche se la montagna brucia.\n\nLei dice che chi porta l\'amuleto non avrà paura quando succederà. Io ce l\'ho, la paura. Ma ho visto la chiave di bronzo, e so quale porta apre.\n\nSe torna quel monaco vecchio, digli che gli anelli sono due, ormai.', firma: 'Elio' } } },
+    ],
+  });
+  // La terza sessione, da giocare: ogni scena ha piu' strade, secondo quello che decide il gruppo
+  const sessioneTre = ({ locanda, cripta, ardegna, tessa, orsino, cinerea, rocco }, ora) => ({ id: 'sess_demo3', numero: 3, titolo: 'Sotto la cenere', data: new Date(ora + 2 * 864e5).toISOString().slice(0, 10), stato: 'pianificata',
+      obiettivi: 'Scoprire chi ha spezzato il primo anello. Far incontrare Madre Cinerea.', luoghi_previsti: '@Il Tino Rovesciato, @Cripta della Fiamma Quieta', png_previsti: '@Tessa Brunvento, @Fratello Orsino, @Madre Cinerea',
+      beats: [
+        { id: 'sc_demo1', titolo: 'Tessa chiude la locanda', tipo: 'sociale', luogoId: locanda, pngIds: [tessa], mostra: ['luoghi|' + locanda, 'png|' + tessa], brano: 'tr_demo1', note: '',
+          copione: [
+            { id: 'b_demo1', t: 'leggi', testo: '<p>Il Tino Rovesciato è vuoto per la prima volta da quando siete arrivati. Tessa gira le sedie sui tavoli, una dopo l\'altra, senza guardarvi. Fuori la cenere continua a cadere, piano, come neve.</p>' },
+            { id: 'b_demo2', t: 'dialogo', pngId: tessa, testo: '<p>«Elio non è tornato. Stavolta ha preso il mantello buono. Uno non prende il mantello buono per fare un giro nei campi.»</p>' },
+            { id: 'b_demo3', t: 'prova', abilita: 'Intuizione', cd: '13', per: 'Capire che Tessa non sta dicendo tutto', si: '<p>Ha trovato un amuleto dei Custodi sotto il letto del figlio, e si vergogna a dirlo.</p>', no: '<p>Sembra solo stanca e spaventata.</p>' },
+            { id: 'b_demo4', t: 'se', se: 'promettono di proteggere Elio', testo: '<p>Tessa racconta che Elio ha visto Madre Cinerea uscire dalla cripta con una chiave di bronzo.</p>' },
+          ], uscite: [{ se: 'partono subito per la cripta', verso: 'sc_demo2' }, { se: 'cercano Elio nella sua stanza', verso: 'sc_demo4' }, { se: 'aspettano il mattino e partono con Rocco', verso: 'sc_demo5' }] },
+        { id: 'sc_demo4', titolo: 'La stanza di Elio', tipo: 'esplorazione', luogoId: locanda, pngIds: [tessa], mostra: [], brano: 'tr_demo2', note: '',
+          copione: [
+            { id: 'b_demo11', t: 'leggi', testo: '<p>Il letto è rifatto con troppa cura. Sul davanzale la cenere ha coperto tutto, tranne il segno di due mani: qualcuno è uscito da qui, non dalla porta.</p>' },
+            { id: 'b_demo12', t: 'prova', abilita: 'Indagare', cd: '12', per: 'Trovare la lettera sotto il materasso', si: '<p>Un foglio piegato in quattro, con un sigillo di cera verde. È nella Lore: «La lettera di Elio», da mandare ai giocatori.</p>', no: '<p>La trova Tessa, più tardi. E la legge prima di loro.</p>' },
+            { id: 'b_demo13', t: 'dialogo', pngId: tessa, testo: '<p>«Quella è la sua scrittura. Leggetela voi. Io non ci riesco.»</p>' },
+          ], uscite: [{ se: 'capiscono che è salito alla cripta', verso: 'sc_demo2' }, { se: 'vogliono parlare con chi lo ha portato via', verso: 'sc_demo3' }] },
+        { id: 'sc_demo5', titolo: 'Il carro di Rocco', tipo: 'libero', luogoId: '', pngIds: [rocco], mostra: ['png|' + rocco], brano: 'tr_demo6', note: '',
+          copione: [
+            { id: 'b_demo14', t: 'leggi', testo: '<p>All\'alba il carro è già pronto. Rocco fischietta, e i cavalli tengono le orecchie basse. La strada sale verso il monte, grigia come il cielo.</p>' },
+            { id: 'b_demo15', t: 'dialogo', pngId: rocco, testo: '<p>«Se vi serve qualcosa, compratelo adesso. Dopo la curva non mi fermo più.»</p>' },
+            { id: 'b_demo16', t: 'nota', testo: '<p>Il listino «Il carro di Rocco» è pronto in Wiki, Strumenti, Negozi.</p>' },
+            { id: 'b_demo17', t: 'se', se: 'chiedono di Madre Cinerea', testo: '<p>Smette di fischiettare. L\'ha vista parlare con un mercante di Corvara che compra vino a metà prezzo.</p>' },
+          ], uscite: [{ se: 'si fanno lasciare alla cripta', verso: 'sc_demo2' }] },
+        { id: 'sc_demo2', titolo: 'Le impronte nella cripta', tipo: 'esplorazione', principale: true, luogoId: cripta, pngIds: [orsino], mostra: ['luoghi|' + cripta], brano: 'tr_demo9', scontro: 'salvato|cs_demo1', note: '',
+          copione: [
+            { id: 'b_demo5', t: 'leggi', testo: '<p>Le pareti sono calde al tatto. In fondo alla scala, tre anelli di ferro grandi come ruote pendono dal soffitto. Il primo è spezzato, e sul pavimento sotto di esso la polvere è stata calpestata da poco.</p>' },
+            { id: 'b_demo6', t: 'prova', abilita: 'Percezione', cd: '14', per: 'Notare le impronte nella polvere', si: '<p>Sono zoccoli, non stivali. Entrano ed escono molte volte.</p>', no: '<p>Un rumore di pietra, alle loro spalle: qualcuno li sta seguendo.</p>' },
+            { id: 'b_demo7', t: 'dialogo', pngId: orsino, testo: '<p>«Non toccate gli altri due. Se cadono, cado anch\'io.»</p>' },
+            { id: 'b_demo8', t: 'nota', testo: '<p>Orsino lo dice alla lettera: è legato al sigillo.</p>' },
+          ], uscite: [{ se: 'seguono le impronte fino al cratere', verso: 'sc_demo3' }, { se: 'toccano il secondo anello', verso: 'sc_demo3' }] },
+        { id: 'sc_demo3', titolo: 'Madre Cinerea offre un patto', tipo: 'cliffhanger', luogoId: ardegna, pngIds: [cinerea], mostra: ['png|' + cinerea], brano: 'tr_demo8', note: '',
+          copione: [
+            { id: 'b_demo9', t: 'dialogo', pngId: cinerea, testo: '<p>«Ho aspettato che arrivaste. Potevo chiudere quella porta, e non l\'ho fatto. Chiedetevi perché.»</p>' },
+            { id: 'b_demo10', t: 'se', se: 'la attaccano', testo: '<p>Non si difende. Alza la chiave di bronzo sopra la crepa e aspetta che si fermino.</p>' },
+          ] },
+      ], creatoAt: ora, aggiornatoAt: ora });
+
   const crea = () => {
     if (typeof Storage === 'undefined' || typeof WikiSections === 'undefined') return;
     const esistente = (Storage.getCampaigns() || []).find(c => c.name === NOME);
@@ -29,6 +103,23 @@ const CampagnaDemo = (() => {
         const dopo = prima.map(x => (x && !x.immagine && RITRATTI[x.nome]) ? { ...x, immagine: 'img/demo/' + RITRATTI[x.nome] + '.webp' } : x);
         if (dopo.some((x, i) => x !== prima[i])) agg[k] = dopo;
       });
+      // ...e le novita', una volta sola: quello che ha gia' non si tocca
+      if (!esistente.demoNovita) {
+        const ora = Date.now(), nov = novita(ora), id = (k, n) => (esistente[k] || []).find((x) => (x.nome || x.name) === n)?.id;
+        agg.demoNovita = 1;
+        const unisci = (k) => { agg[k] = [...(esistente[k] || []), ...nov[k].filter((x) => !(esistente[k] || []).some((y) => y.id === x.id))]; };
+        ['homebrew', 'combatSessions', 'negozi'].forEach(unisci);
+        const luoghi = agg.locations || esistente.locations || [], corv = id('locations', 'Corvara');
+        if (corv) agg.locations = luoghi.map((l) => l.id === corv && !(l.negozi || []).length ? { ...l, negozi: [nov.bottega] } : l);
+        const lore = esistente.wiki?.lore || [];
+        if (!lore.some((n) => n.id === 'n_demo5')) agg.wiki = { ...(esistente.wiki || {}), lore: [...nov.lore, ...lore] };
+        const sess = esistente.sessioni_log || [], tre = sess.find((x) => x.id === 'sess_demo3');
+        const nuova = sessioneTre({ locanda: id('locations', 'Il Tino Rovesciato') || '', cripta: id('locations', 'Cripta della Fiamma Quieta') || '', ardegna: id('locations', 'Monte Ardegna') || '',
+          tessa: id('npcs', 'Tessa Brunvento') || '', orsino: id('npcs', 'Fratello Orsino') || '', cinerea: id('npcs', 'Madre Cinerea') || '', rocco: id('npcs', 'Rocco Sassobianco') || '' }, ora);
+        // Solo se la terza sessione non c'e' o e' rimasta com'era
+        if (!tre && !sess.some((x) => x.numero === 3)) agg.sessioni_log = [...sess, nuova];
+        else if (tre && tre.stato === 'pianificata' && tre.aggiornatoAt === tre.creatoAt) agg.sessioni_log = sess.map((x) => x.id === 'sess_demo3' ? { ...nuova, data: x.data } : x);
+      }
       if (Object.keys(agg).length) Storage.updateCampaign(esistente.id, agg);
       App.openCampaign(esistente.id); return;
     }
@@ -87,7 +178,7 @@ const CampagnaDemo = (() => {
       personalita: 'Elegante anche sotto la cenere, agitato, generoso, sempre con un bicchiere in mano.', vuole: 'Salvare la vendemmia, a qualsiasi costo.', teme: 'La rovina.' });
     nuovo('png', { nome: 'Capitano Dalia Ferraguto', immagine: 'img/demo/dalia.webp', ruolo: 'Comandante della guardia di Corvara, ex fabbra', razza: 'Mezzelfa', stato: 'Vivo', sede: '@Corvara',
       personalita: 'Pratica e diffidente. Si forgia da sola le lame della guardia.', vuole: 'Evacuare la valle prima che il fuoco arrivi al fiume.' });
-    nuovo('png', { nome: 'Rocco Sassobianco', immagine: 'img/demo/rocco.webp', ruolo: 'Carrettiere della Gilda dei Vignaioli', razza: 'Umano', stato: 'Vivo', fazione: '@Gilda dei Vignaioli', sede: '@Valmora',
+    const rocco = nuovo('png', { nome: 'Rocco Sassobianco', immagine: 'img/demo/rocco.webp', ruolo: 'Carrettiere della Gilda dei Vignaioli', razza: 'Umano', stato: 'Vivo', fazione: '@Gilda dei Vignaioli', sede: '@Valmora',
       personalita: 'Taciturno, fischietta quando è nervoso. Conosce ogni buca della strada per Corvara.', vuole: 'Portare i carri a destinazione e tornare a casa intero.', teme: 'Le creature di fuoco che scendono di notte sulla strada.',
       segreto: 'Ha visto Madre Cinerea parlare con un mercante di Corvara che compra vino a metà prezzo.' });
 
@@ -108,8 +199,10 @@ const CampagnaDemo = (() => {
 
     // ── Calendario, eventi, sessioni, tabelle, Sessione Zero, Wiki, clock ──
     const mesi = ['Gelo', 'Brina', 'Germoglio', 'Fioritura', 'Messe', 'Sole Alto', 'Calura', 'Vendemmia', 'Mosto', 'Nebbia', 'Brace', 'Lunga Notte'].map(n => ({ nome: n, giorni: 30, it: '' }));
-    const ora = Date.now();
+    const ora = Date.now(), nov = novita(ora);
     App.saveActiveCampaign({
+      demoNovita: 1, homebrew: nov.homebrew, combatSessions: nov.combatSessions, negozi: nov.negozi, stileImmagini: 'olio',
+      locations: App.getActiveCampaign().locations.map((l) => l.id === corvara ? { ...l, negozi: [nov.bottega] } : l),
       calendario: { tipo: 'custom', nome: 'Calendario di Valmora', mesi, giorni_settimana: ['Primo', 'Secondo', 'Terzo', 'Quarto', 'Quinto', 'Sesto', 'Riposo'], anno_base: 1, prefisso_anno: 'Anno', festivita: [], anno: 742, mese: 8, giorno: 14, ora: 18, minuti: 0 },
       calendarioEventi: [
         { id: 'cev_demo1', titolo: 'Prima scossa sull\'Ardegna', data: { anno: 742, mese: 8, giorno: 2 }, tipo: 'evento', categoria: 'disastro', layer: 'mondo', descrizione: 'La terra trema per tutta la notte. Al mattino, dal cratere sale fumo.', entita: [{ tipo: 'luoghi', id: ardegna, nome: 'Monte Ardegna' }], promemoriaGiorni: 3, completata: false, creatoAt: ora, aggiornatoAt: ora },
@@ -128,29 +221,7 @@ const CampagnaDemo = (() => {
         { id: 'sess_demo2', numero: 2, titolo: 'La cripta', data: new Date(ora - 7 * 864e5).toISOString().slice(0, 10), data_inworld: { anno: 742, mese: 8, giorno: 12 }, stato: 'giocata',
           recap: 'Fratello Orsino porta il party alla Cripta della Fiamma Quieta. All\'ingresso, i Custodi attaccano. Dentro, il primo dei tre anelli del sigillo è spezzato, e sul pavimento c\'è un\'impronta di zoccolo. Selvaggia nota che qualcuno è entrato e uscito molte volte.',
           creatoAt: ora, aggiornatoAt: ora },
-        { id: 'sess_demo3', numero: 3, titolo: 'Sotto la cenere', data: new Date(ora + 2 * 864e5).toISOString().slice(0, 10), stato: 'pianificata',
-          obiettivi: 'Scoprire chi ha spezzato il primo anello. Far incontrare Madre Cinerea.', luoghi_previsti: '@Il Tino Rovesciato, @Cripta della Fiamma Quieta', png_previsti: '@Tessa Brunvento, @Fratello Orsino, @Madre Cinerea',
-          beats: [
-            { id: 'sc_demo1', titolo: 'Tessa chiude la locanda', tipo: 'sociale', luogoId: locanda, pngIds: [tessa], mostra: ['luoghi|' + locanda, 'png|' + tessa], brano: 'tr_demo1', note: '',
-              copione: [
-                { id: 'b_demo1', t: 'leggi', testo: '<p>Il Tino Rovesciato è vuoto per la prima volta da quando siete arrivati. Tessa gira le sedie sui tavoli, una dopo l\'altra, senza guardarvi. Fuori la cenere continua a cadere, piano, come neve.</p>' },
-                { id: 'b_demo2', t: 'dialogo', pngId: tessa, testo: '<p>«Elio non è tornato. Stavolta ha preso il mantello buono. Uno non prende il mantello buono per fare un giro nei campi.»</p>' },
-                { id: 'b_demo3', t: 'prova', abilita: 'Intuizione', cd: '13', per: 'Capire che Tessa non sta dicendo tutto', si: '<p>Ha trovato un amuleto dei Custodi sotto il letto del figlio, e si vergogna a dirlo.</p>', no: '<p>Sembra solo stanca e spaventata.</p>' },
-                { id: 'b_demo4', t: 'se', se: 'promettono di proteggere Elio', testo: '<p>Tessa racconta che Elio ha visto Madre Cinerea uscire dalla cripta con una chiave di bronzo.</p>' },
-              ], uscite: [{ se: 'partono subito per la cripta', verso: 'sc_demo2' }] },
-            { id: 'sc_demo2', titolo: 'Le impronte nella cripta', tipo: 'esplorazione', principale: true, luogoId: cripta, pngIds: [orsino], mostra: ['luoghi|' + cripta], brano: 'tr_demo9', note: '',
-              copione: [
-                { id: 'b_demo5', t: 'leggi', testo: '<p>Le pareti sono calde al tatto. In fondo alla scala, tre anelli di ferro grandi come ruote pendono dal soffitto. Il primo è spezzato, e sul pavimento sotto di esso la polvere è stata calpestata da poco.</p>' },
-                { id: 'b_demo6', t: 'prova', abilita: 'Percezione', cd: '14', per: 'Notare le impronte nella polvere', si: '<p>Sono zoccoli, non stivali. Entrano ed escono molte volte.</p>', no: '<p>Un rumore di pietra, alle loro spalle: qualcuno li sta seguendo.</p>' },
-                { id: 'b_demo7', t: 'dialogo', pngId: orsino, testo: '<p>«Non toccate gli altri due. Se cadono, cado anch\'io.»</p>' },
-                { id: 'b_demo8', t: 'nota', testo: '<p>Orsino lo dice alla lettera: è legato al sigillo.</p>' },
-              ] },
-            { id: 'sc_demo3', titolo: 'Madre Cinerea offre un patto', tipo: 'cliffhanger', luogoId: ardegna, pngIds: [cinerea], mostra: ['png|' + cinerea], brano: 'tr_demo8', note: '',
-              copione: [
-                { id: 'b_demo9', t: 'dialogo', pngId: cinerea, testo: '<p>«Ho aspettato che arrivaste. Potevo chiudere quella porta, e non l\'ho fatto. Chiedetevi perché.»</p>' },
-                { id: 'b_demo10', t: 'se', se: 'la attaccano', testo: '<p>Non si difende. Alza la chiave di bronzo sopra la crepa e aspetta che si fermino.</p>' },
-              ] },
-          ], creatoAt: ora, aggiornatoAt: ora },
+        sessioneTre({ locanda, cripta, ardegna, tessa, orsino, cinerea, rocco }, ora),
       ],
       tabelleCasuali: [
         { id: 'tab_demo1', nome: 'Incontri sul Monte Ardegna', dado: '20', categoria: 'Viaggio & Incontri', luoghi: [ardegna],
@@ -190,6 +261,7 @@ const CampagnaDemo = (() => {
           { id: 'tr_demo9', nome: 'Sotterraneo', url: 'https://www.youtube.com/watch?v=wScEFaoqwPM' } ] },
       ],
       wiki: { ...(App.getActiveCampaign().wiki || {}), lore: [
+        ...nov.lore,
         { id: 'n_demo1', titolo: 'L\'Ordine della Fiamma Quieta', categoria: 'Storia', tags: ['storia', 'ordine'], creatoAt: ora, aggiornatoAt: ora,
           contenuto: '<p>Tre secoli fa i monaci dell\'Ordine incatenarono il fuoco del ' + link('luogo:Monte Ardegna', 'Monte Ardegna') + ' con un sigillo di tre anelli, nascosto nella ' + link('luogo:Cripta della Fiamma Quieta', 'Cripta della Fiamma Quieta') + '.</p>' +
             '<h3>La regola</h3><p>Ogni monaco vegliava sul ' + link('Il sigillo dei tre anelli', 'sigillo') + ' per un anno intero, senza scendere a valle. In cambio ' + link('luogo:Valmora', 'Valmora') + ', il villaggio fondato dall\'Ordine, mandava pane e vino agli eremi sul vulcano. Da quei carri nasce il commercio che oggi la ' + link('fazione:Gilda dei Vignaioli', 'Gilda dei Vignaioli') + ' porta fino a ' + link('luogo:Corvara', 'Corvara') + '.</p>' +
