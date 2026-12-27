@@ -5823,7 +5823,7 @@ const Sessione = (() => {
     const isDead = c.hp <= 0;
     const effectsHTML = (c.effects || []).map(ef =>
         `<span style="display:inline-flex;align-items:center;gap:2px;padding:1px 6px;background:rgba(93,164,90,0.12);border:1px solid var(--accent-secondary);border-radius:var(--radius-full);font-size:0.62rem;color:var(--accent-secondary-text);" title="${ef.nome} — ${ef.round} round rimasti">
-          ⏱${ef.nome} <strong>${ef.round}r</strong>
+          ${ef.nome} <strong>${ef.round}r</strong>
         </span>`
       ).join('');
       const condizioniHTML = (c.condizioni || []).map(cond =>
@@ -5855,7 +5855,7 @@ const Sessione = (() => {
               ${c.pgLiveLinked ? '<span class="badge badge-success" style="font-size:0.55rem;" title="Collegato alla Scheda PG del giocatore — sincronizzato in tempo reale">● LIVE</span>' : ''}
             </div>
           </div>
-          ${condizioniHTML ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;">${condizioniHTML}${effectsHTML}</div>` : ''}
+          ${condizioniHTML || effectsHTML ? `<div style="display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;">${condizioniHTML}${effectsHTML}</div>` : ''}
         </div>
 
         <!-- HP -->
@@ -6112,6 +6112,7 @@ const Sessione = (() => {
     if (!c.effects) c.effects = [];
     c.effects.push({ nome, round });
     saveCombat(_combat);
+    renderCombat();
 
     openCondizioneModal(id);
   };
@@ -6121,6 +6122,7 @@ const Sessione = (() => {
     if (!c || !c.effects) return;
     c.effects.splice(idx, 1);
     saveCombat(_combat);
+    renderCombat();
     openCondizioneModal(id);
   };
 
