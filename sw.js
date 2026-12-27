@@ -1,7 +1,7 @@
 /* Pocket GM Screen (già DM Toolkit) — © 2026 Noemi Marcolini. Tutti i diritti riservati. Vedi LICENSE. */
 // Cambiare il numero quando cambia l'elenco dei file precaricati, cosi' il nuovo service
 // worker scarica di nuovo tutto e cancella la cache vecchia.
-const CACHE_NAME = 'dm-toolkit-v89';
+const CACHE_NAME = 'dm-toolkit-v90';
 const APP_SHELL = [
   './',
   './index.html',
@@ -97,6 +97,10 @@ let _lentaFino = 0;
 const _soloRete = (url) => /(^|\.)googleapis\.com$/.test(url.hostname) && url.hostname !== 'fonts.googleapis.com'
   || /firebaseio\.com$|firebasedatabase\.app$|accounts\.google\.com$|^api\.github\.com$/.test(url.hostname);
 
+// Cloudflare accorcia gli indirizzi (/scopri/privacy.html diventa /scopri/privacy). Il browser rifiuta una
+// pagina data dal service worker se e' passata da un rinvio ("Impossibile raggiungere il sito"): va ricopiata.
+const _senzaRinvio = (r) => (r && r.redirected ? new Response(r.body, { status: r.status, statusText: r.statusText, headers: r.headers }) : r);
+
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   if (_soloRete(new URL(event.request.url))) return;
@@ -110,7 +114,7 @@ self.addEventListener('fetch', (event) => {
 
   // Rete aggiornata in cache solo se la risposta è buona: una pagina d'errore del server (404, 500)
   // non deve prendere il posto della copia buona che serve offline.
-  const rete = richiesta.then((response) => {
+  const rete = richiesta.then(_senzaRinvio).then((response) => {
     if (response.ok || response.type === 'opaque') {
       const copy = response.clone();
       caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
@@ -122,7 +126,7 @@ self.addEventListener('fetch', (event) => {
   // Pagina dell'app solo al posto di una pagina (navigazione), non di un'immagine o di un file di dati.
   const pagina = event.request.mode === 'navigate';
   const dallaCache = () => caches.match(event.request, { ignoreSearch: pagina })
-    .then((cached) => cached || (pagina ? caches.match('./index.html') : undefined));
+    .then((cached) => cached || (pagina ? caches.match('./index.html') : undefined)).then(_senzaRinvio);
 
   // Con poco campo la richiesta può restare appesa a lungo senza mai fallire: dopo 3 secondi si usa
   // la copia salvata (se c'è) e intanto la rete, se poi risponde, aggiorna la cache per la prossima volta.
