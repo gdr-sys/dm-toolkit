@@ -15,7 +15,7 @@ const EntraInScena = (() => {
   const _esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const _nome = (x) => (x?.nome || x?.name || x?.titolo || '').trim();
   let _luogoId = null;
-  let _testo = '';
+  let _testo = '', _ultima = null;
 
   const SENSI = {
     citta:     ['il vociare del mercato e il rumore dei carri sul selciato', 'odore di pane, fumo di camino e fogna', 'campane lontane che segnano l\'ora', 'una lite tra due mercanti per il prezzo di una stoffa'],
@@ -72,6 +72,7 @@ const EntraInScena = (() => {
     const s = _componi();
     const el = document.getElementById('eis-body');
     if (!s || !el) return;
+    _ultima = s;
     const chip = (tipo, x) => typeof VociCampagna !== 'undefined' ? VociCampagna.chipHTML([{ tipo, id: x.id, nome: _nome(x) }]) : _esc(_nome(x));
     el.innerHTML =
       (s.luogo.atmosfera ? '<div style="font-size:0.9rem;color:var(--text-secondary);line-height:1.6;font-style:italic;">' + _esc(Testo.semplice(s.luogo.atmosfera)) + '</div>' : '') +
@@ -104,6 +105,7 @@ const EntraInScena = (() => {
         '</div>' +
         '<div class="modal-body" id="eis-body"></div>' +
         '<div class="modal-footer" style="flex-wrap:wrap;gap:8px;">' +
+          '<button type="button" class="btn btn-primary" onclick="EntraInScena.aScena()">Crea la scena</button>' +
           '<button type="button" class="btn btn-ghost" onclick="EntraInScena.copia()">Copia</button>' +
           '<button type="button" class="btn btn-ghost" onclick="EntraInScena.aNote()">Aggiungi alle note della sessione</button>' +
           '<button type="button" class="btn btn-primary" style="margin-left:auto;" onclick="EntraInScena.rigenera()">Rigenera</button>' +
@@ -125,5 +127,16 @@ const EntraInScena = (() => {
     Toast.show('Aggiunta alle note della sessione', 'success', 1800);
   };
 
-  return { pulsante, apri, rigenera, copia, aNote };
+  // Diventa una scena della scaletta, da rifinire o giocare
+  const aScena = () => {
+    const s = _ultima; if (!s || typeof ScenePlanner === 'undefined') return;
+    const a = (v) => '<p>' + _esc(v) + '</p>', b = (t, testo) => ({ id: 'b_' + Math.random().toString(36).slice(2, 9), t, testo });
+    Modal.close('entra-in-scena');
+    App.navigateTo('sessione');
+    setTimeout(() => ScenePlanner.crea({ titolo: _nome(s.luogo), tipo: 'esplorazione', luogoId: s.luogo.id, pngIds: s.png.slice(0, 6).map((n) => n.id),
+      mostra: s.luogo.immagine ? ['luoghi|' + s.luogo.id] : [],
+      copione: [b('leggi', (s.luogo.atmosfera ? Testo.html(s.luogo.atmosfera) : '') + a('Fuori, ' + s.meteo + '. Si sente ' + s.sensi + '.')), b('nota', a('Sta succedendo: ' + s.evento) + (s.voce ? a('Voce che gira: ' + s.voce.testo) : ''))] }, 'modifica'), 350);
+  };
+
+  return { pulsante, apri, rigenera, copia, aNote, aScena };
 })();

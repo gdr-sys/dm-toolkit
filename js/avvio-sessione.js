@@ -94,6 +94,13 @@ const AvvioSessione = (() => {
   const _vuoto = (t) => '<span style="color:var(--text-muted);">' + t + '</span>';
   const _riga = (etichetta, valore) => valore ? '<div><span style="color:var(--text-muted);">' + etichetta + ':</span> ' + _testo(valore) + '</div>' : '';
 
+  // Le scene pronte: si toccano e si aprono gia' nella vista da tavolo
+  const _scene = (id) => {
+    const l = typeof ScenePlanner !== 'undefined' ? ScenePlanner.elencoDi(id) : [];
+    return '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;">' + (l.length ? l.map((x, i) => '<button type="button" class="btn btn-secondary" style="min-height:44px;" onclick="Modal.close(\'avvio-sessione\');ScenePlanner.apriDi(\'' + _esc(id) + '\',\'' + _esc(x.id) + '\')">' + (i + 1) + '. ' + _esc(x.titolo) + '</button>').join('')
+      : '<button type="button" class="btn btn-ghost" style="min-height:44px;" onclick="Modal.close(\'avvio-sessione\');ScenePlanner.perSessione(\'' + _esc(id) + '\')">Prepara le scene</button>') + '</div>';
+  };
+
   const _contenuto = () => {
     const camp = _camp();
     const sessioni = [...(camp.sessioni_log || [])].sort((a, b) => (a.numero || 0) - (b.numero || 0));
@@ -113,7 +120,7 @@ const AvvioSessione = (() => {
       ? '<div style="color:var(--text-primary);margin-bottom:4px;">Sessione ' + _esc(prossima.numero || '') + (prossima.titolo ? ' — ' + _esc(prossima.titolo) : '') + '</div>' +
         (_riga('Gancio d\'apertura', prossima.ganci_entrata) + _riga('Obiettivi', prossima.obiettivi) + _riga('Luoghi previsti', prossima.luoghi_previsti) +
           _riga('PNG previsti', prossima.png_previsti) + _riga('Note di preparazione', prossima.noteprep || prossima.notePrep || prossima.beat_prep) ||
-          _vuoto('La sessione non ha ancora note di preparazione.'))
+          _vuoto('La sessione non ha ancora note di preparazione.')) + _scene(prossima.id)
       : _vuoto('Nessuna sessione pianificata.') + ' <button type="button" class="btn btn-ghost btn-sm" onclick="Modal.close(\'avvio-sessione\');SessioniLog.newSession()">Pianificala</button>';
 
     // 3. Cosa preme

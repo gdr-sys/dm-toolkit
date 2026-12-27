@@ -124,7 +124,7 @@ const EditorTesto = (() => {
     '#schermo-block-content', '#scratchpad-text',
     '#sl-note-prep', '#sl-recap', '#cev-descrizione', '#cev-conseguenza',
     'textarea[id^="wsf-"]', 'textarea.ws-custom-val',
-    '#cs-recap', '#mappa-pin-note', '#esa-nota-testo',
+    '#cs-recap', '#mappa-pin-note', '#esa-nota-testo', '.sp-ricco',
   ];
   const GIA_CON_PICKER = ['ws-editor-free'];
   const DIV_RICCHI = ['#nm-trait', '#nm-secret', '#ws-editor-free', '#trama-corpo', '#trama-note', '#wt-corpo'];

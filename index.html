@@ -611,6 +611,9 @@
           <div id="party-list" class="pa-griglia"></div>
         </div>
 
+        <!-- Scaletta delle scene: js/scene-pronte.js -->
+        <div class="card" id="scene-planner" style="margin-top:var(--space-lg);"></div>
+
         <!-- Schermo del tavolo (js/schermo-tavolo.js) e Tempo di gioco (js/durate.js) -->
         <div class="grid-2" style="gap:var(--space-lg);margin-top:var(--space-lg);">
           <div class="card" id="st-tessera"></div>
@@ -623,29 +626,6 @@
             <h2 class="card-title">Scontri Salvati</h2>
           </div>
           <div id="saved-sessions-list" class="comp-list"></div>
-        </div>
-
-        <!-- Scene Planner -->
-        <div class="card" style="margin-top:var(--space-lg);">
-          <div class="card-header" style="flex-wrap:wrap;gap:6px;">
-            <div style="display:flex;align-items:center;gap:8px;flex:1;min-width:0;">
-              <h2 class="card-title" style="margin:0;">Scaletta delle scene</h2>
-              <span id="scene-sess-badge" style="display:none;font-size:0.68rem;color:var(--accent-secondary-text);background:rgba(93,164,90,0.1);padding:2px 8px;border-radius:var(--radius-full);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"></span>
-            </div>
-            <div style="display:flex;gap:4px;align-items:center;">
-              <button class="btn btn-ghost btn-sm" onclick="SessioniLog.showTab('storico')" style="font-size:0.72rem;color:var(--text-muted);">Storico →</button>
-              <button class="btn btn-ghost btn-sm" onclick="ScenePlanner.addBeat()" style="font-size:0.8rem;">+ Scena</button>
-              <button class="btn btn-ghost btn-sm" onclick="ScenePlanner.clear()" style="font-size:0.72rem;color:var(--text-muted);">Pulisci</button>
-            </div>
-          </div>
-          <div id="scene-planner-empty" style="padding:12px;color:var(--text-muted);font-size:0.82rem;display:none;">
-            <div>Nessuna scena in scaletta.</div>
-            <div style="font-size:0.78rem;margin-top:4px;">
-              <strong>Crea prima una sessione</strong> con "+ Nuova Sessione" e impostala come "In corso" — le scene si salveranno in quella sessione.
-              <br>Oppure aggiungi scene libere, senza sessione.
-            </div>
-          </div>
-          <div id="scene-planner-list" style="padding:8px;display:flex;flex-direction:column;gap:6px;"></div>
         </div>
 
         <!-- Clocks / Progress Tracker -->
@@ -15041,195 +15021,6 @@ const MentionPicker = (() => {
   return { onInput, onKeydown, pick, attachToInput };
 })();
 
-const ScenePlanner = (() => {
-  const BEAT_TYPES = [
-    { value:'apertura',    label:'Apertura',     color:'#3f7fc4' },
-    { value:'sociale',     label:'Sociale',      color:'#3f9a6b' },
-    { value:'esplorazione',label:'Esplorazione',  color:'#c98a24' },
-    { value:'combattimento',label:'Combattimento',color:'#cf5450' },
-    { value:'rivelazione', label:'Rivelazione',  color:'#8f6bc8' },
-    { value:'cliffhanger', label:'Cliffhanger',  color:'#d17a33' },
-    { value:'riposo',      label:'Riposo',        color:'#aaa' },
-    { value:'libero',      label:'Libero',        color:'#888' },
-  ];
-
-  const _getActiveSession = () => {
-    const camp = App.getActiveCampaign();
-    return (camp?.sessioni_log||[]).find(s => s.stato === 'in_corso') || null;
-  };
-
-  const _getBeats = () => {
-    const sess = _getActiveSession();
-    if (sess) return sess.beats || [];
-
-    return App.getActiveCampaign()?.sceneBeats || [];
-  };
-
-  const _saveBeats = (beats) => {
-    const sess = _getActiveSession();
-    if (sess) {
-      const camp = App.getActiveCampaign();
-      const sessioni = (camp?.sessioni_log||[]).map(s =>
-        s.id === sess.id ? { ...s, beats } : s
-      );
-      App.saveActiveCampaign({ sessioni_log: sessioni });
-    } else {
-
-      App.saveActiveCampaign({ sceneBeats: beats });
-    }
-  };
-
-  const render = () => {
-    const list = document.getElementById('scene-planner-list');
-    const empty = document.getElementById('scene-planner-empty');
-    if (!list) return;
-
-    const activeSess = _getActiveSession();
-    const badge = document.getElementById('scene-sess-badge');
-    if (badge) {
-      if (activeSess) {
-        badge.style.display = '';
-        badge.textContent = 'Sessione ' + activeSess.numero + (activeSess.titolo ? ' — ' + activeSess.titolo : '') + ' · in corso';
-      } else {
-        badge.style.display = 'none';
-      }
-    }
-
-    const beats = _getBeats();
-    if (!beats.length) {
-      list.innerHTML = '';
-      if (empty) empty.style.display = '';
-      return;
-    }
-    if (empty) empty.style.display = 'none';
-
-    list.innerHTML = beats.map((b, i) => {
-      const tipo = BEAT_TYPES.find(t => t.value === b.tipo) || BEAT_TYPES[7];
-      return (
-        '<div class="scene-beat" data-idx="'+i+'" style="display:flex;align-items:flex-start;gap:8px;'+
-        'padding:8px 10px;background:var(--bg-secondary);border:1px solid var(--border);'+
-        'border-left:3px solid '+tipo.color+';border-radius:var(--radius-md);cursor:grab;">' +
-
-          '<span style="color:var(--text-muted);font-size:0.8rem;padding-top:2px;cursor:grab;user-select:none;">⠿</span>' +
-
-          '<div style="flex:1;min-width:0;">' +
-
-            '<div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">' +
-              '<select onchange="ScenePlanner.setTipo('+i+',this.value)" '+
-              'style="font-size:0.72rem;background:var(--bg-tertiary);border:1px solid var(--border);'+
-              'border-radius:var(--radius-sm);padding:2px 4px;color:color-mix(in srgb, ' + tipo.color + ' 50%, var(--text-primary));">' +
-              BEAT_TYPES.map(t =>
-                '<option value="'+t.value+'"'+(t.value===b.tipo?' selected':'')+'>'+t.label+'</option>'
-              ).join('') +
-              '</select>' +
-              (b.principale ? '<span style="font-size:0.65rem;background:rgba(91,164,245,0.2);color:#3f7fc4;padding:1px 6px;border-radius:var(--radius-full);">★ Principale</span>' : '') +
-              (b.tipo === 'cliffhanger' ? '<span style="font-size:0.65rem;background:rgba(255,159,67,0.2);color:#d17a33;padding:1px 6px;border-radius:var(--radius-full);">Cliffhanger</span>' : '') +
-            '</div>' +
-
-            '<input type="text" value="'+((b.titolo||'').replace(/"/g,'&quot;'))+'" '+
-            'placeholder="Titolo della scena..." '+
-            'onchange="ScenePlanner.setTitolo('+i+',this.value)" '+
-            'style="width:100%;background:transparent;border:none;border-bottom:1px solid var(--border);'+
-            'padding:2px 0;font-size:0.85rem;color:var(--text-primary);font-family:var(--font-display);'+
-            'font-weight:600;margin-bottom:4px;" />' +
-
-            '<textarea placeholder="Note, PNG coinvolti, dettagli..." '+
-            'onchange="ScenePlanner.setNote('+i+',this.value)" '+
-            'style="width:100%;background:transparent;border:none;font-size:0.78rem;'+
-            'color:var(--text-secondary);resize:none;min-height:36px;line-height:1.5;">'+
-            (b.note||'')+'</textarea>' +
-
-          '</div>' +
-
-          '<div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0;">' +
-            '<button onclick="ScenePlanner.togglePrincipale('+i+')" title="Segna come incontro principale" '+
-            'style="background:none;border:none;cursor:pointer;font-size:0.8rem;color:'+(b.principale?'#3f7fc4':'var(--text-muted)')+';">★</button>' +
-            '<button onclick="ScenePlanner.moveUp('+i+')" title="Sposta su" '+
-            'style="background:none;border:none;cursor:pointer;font-size:0.7rem;color:var(--text-muted);">▲</button>' +
-            '<button onclick="ScenePlanner.moveDown('+i+')" title="Sposta giù" '+
-            'style="background:none;border:none;cursor:pointer;font-size:0.7rem;color:var(--text-muted);">▼</button>' +
-            '<button onclick="ScenePlanner.remove('+i+')" title="Rimuovi" '+
-            'style="background:none;border:none;cursor:pointer;font-size:0.8rem;color:var(--danger-text);"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>' +
-          '</div>' +
-
-        '</div>'
-      );
-    }).join('');
-  };
-
-  const addBeat = () => {
-    const beats = _getBeats();
-    const tipo = beats.length === 0 ? 'apertura'
-               : beats.length === 1 ? 'combattimento'
-               : 'libero';
-    beats.push({ titolo:'', tipo, note:'', principale: false });
-    _saveBeats(beats);
-    render();
-
-    setTimeout(() => {
-      const inputs = document.querySelectorAll('.scene-beat input[type=text]');
-      if (inputs.length) inputs[inputs.length-1].focus();
-    }, 50);
-  };
-
-  const setTipo = (i, v) => {
-    const beats = _getBeats();
-    if (beats[i]) { beats[i].tipo = v; _saveBeats(beats); render(); }
-  };
-
-  const setTitolo = (i, v) => {
-    const beats = _getBeats();
-    if (beats[i]) { beats[i].titolo = v; _saveBeats(beats); }
-  };
-
-  const setNote = (i, v) => {
-    const beats = _getBeats();
-    if (beats[i]) { beats[i].note = v; _saveBeats(beats); }
-  };
-
-  const togglePrincipale = (i) => {
-    const beats = _getBeats();
-    if (!beats[i]) return;
-    const wasMain = beats[i].principale;
-    beats.forEach(b => b.principale = false);
-    beats[i].principale = !wasMain;
-    _saveBeats(beats);
-    render();
-  };
-
-  const moveUp = (i) => {
-    const beats = _getBeats();
-    if (i <= 0) return;
-    [beats[i-1], beats[i]] = [beats[i], beats[i-1]];
-    _saveBeats(beats);
-    render();
-  };
-
-  const moveDown = (i) => {
-    const beats = _getBeats();
-    if (i >= beats.length-1) return;
-    [beats[i], beats[i+1]] = [beats[i+1], beats[i]];
-    _saveBeats(beats);
-    render();
-  };
-
-  const remove = (i) => {
-    const beats = _getBeats();
-    beats.splice(i, 1);
-    _saveBeats(beats);
-    render();
-  };
-
-  const clear = () => {
-    openConfirmModal('Pulire la scaletta?', 'Togliere tutte le scene della scaletta?', () => {
-      _saveBeats([]);
-      render();
-    }, 'Pulisci');
-  };
-
-  return { render, addBeat, setTipo, setTitolo, setNote, togglePrincipale, moveUp, moveDown, remove, clear };
-})();
-
 const SessioniLog = (() => {
 
   let _tempNpcs = [];
@@ -15348,6 +15139,7 @@ const SessioniLog = (() => {
                 '<button class="btn btn-ghost btn-sm" onclick="SessioniLog.openWiki(\''+s.id+'\')" style="font-size:0.72rem;">Wiki</button>' :
                 '<button class="btn btn-ghost btn-sm" onclick="SessioniLog.createWikiNote(\''+s.id+'\')" style="font-size:0.72rem;">+ Nota Wiki</button>'
               ) +
+              '<button class="btn btn-ghost btn-sm" onclick="ScenePlanner.perSessione(\''+s.id+'\')" style="font-size:0.72rem;">Scene</button>' +
               '<button class="btn btn-ghost btn-sm" onclick="SessioniLog.edit(\''+s.id+'\')" style="font-size:0.72rem;">Modifica</button>' +
               (s.stato !== 'giocata' ?
                 '<button class="btn btn-primary btn-sm" onclick="SessioniLog.setInCorso(\''+s.id+'\')" style="font-size:0.72rem;">▶ In corso</button>' : '') +
@@ -15415,6 +15207,8 @@ const SessioniLog = (() => {
   const save = () => {
     const id = document.getElementById('sl-id').value || ('sess_' + Date.now());
     const data = {
+      // I campi scritti dalla Wiki (ganci, obiettivi, luoghi previsti...) restano
+      ...((App.getActiveCampaign()?.sessioni_log||[]).find(x=>x.id===id)||{}),
       id,
       numero:   parseInt(document.getElementById('sl-numero').value) || 1,
       titolo:   document.getElementById('sl-titolo').value.trim(),
@@ -17482,7 +17276,7 @@ const WikiSections = (() => {
         (sottoKey ? '<p class="mz-ruolo">' + _escHtml(item[sottoKey]) + '</p>' : '') +
         (fatti ? '<ul class="mz-fatti">' + fatti + '</ul>' : '') +
         '<div class="mz-azioni"><button type="button" class="btn btn-ghost btn-sm" onclick="WikiSections.editCard(\'' + type + '\',\'' + item.id + '\')">' +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifica</button>' + (typeof NomiDaCollegare !== 'undefined' ? NomiDaCollegare.pulsante(type, item.id) : '') + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '') + '</div>' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifica</button>' + (typeof NomiDaCollegare !== 'undefined' ? NomiDaCollegare.pulsante(type, item.id) : '') + (type === 'sessioni' && item._origId && typeof ScenePlanner !== 'undefined' ? '<button type="button" class="btn btn-ghost btn-sm" onclick="ScenePlanner.perSessione(\'' + item._origId + '\')">Scene</button>' : '') + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '') + '</div>' +
         '</div>';
       const testi = lunghi.length ? '<div class="mz-testi">' + lunghi.map(([l, t]) => '<section class="mz-sez"><h3>' + _escHtml(l) + '</h3><div>' + t + '</div></section>').join('') + '</div>'
         : (item.note ? '' : '<div class="mz-testi"><p class="text-muted" style="margin:0;">Nessuna descrizione. Usa Modifica per aggiungerla.</p></div>');
@@ -17516,7 +17310,7 @@ const WikiSections = (() => {
             '<button onclick="WikiSections.editCard(\'' + type + '\',\'' + item.id + '\')" ' +
               'class="btn btn-ghost btn-sm" style="display:flex;align-items:center;gap:4px;">' +
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
-              'Modifica</button>' + (typeof NomiDaCollegare !== 'undefined' ? NomiDaCollegare.pulsante(type, item.id) : '') + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '')
+              'Modifica</button>' + (typeof NomiDaCollegare !== 'undefined' ? NomiDaCollegare.pulsante(type, item.id) : '') + (type === 'sessioni' && item._origId && typeof ScenePlanner !== 'undefined' ? '<button type="button" class="btn btn-ghost btn-sm" onclick="ScenePlanner.perSessione(\'' + item._origId + '\')">Scene</button>' : '') + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '')
           ) +
           (isEdit ?
             '<button onclick="WikiSections.deleteCard(\'' + type + '\',\'' + item.id + '\')" ' +
@@ -23393,6 +23187,7 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/cartografo-catalogo.js"></script>
 <script src="js/cartografo-ritocchi.js"></script>
 <script src="js/cartografo.js"></script>
+<script src="js/scene-pronte.js"></script>
 <script src="js/scrittoio.js"></script>
 <script src="js/editor-testo.js"></script>
 <script src="js/incontri-casuali.js"></script>

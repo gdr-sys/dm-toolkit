@@ -107,6 +107,7 @@ const QuickView = (() => {
     document.getElementById('qv-body').innerHTML = _renderFields(cfg, item);
     document.getElementById('qv-open-full').onclick = () => {
       close();
+      Modal.closeAll();
       WikiSections.goto(type);
       setTimeout(() => WikiSections.openCard(type, id), 150);
     };

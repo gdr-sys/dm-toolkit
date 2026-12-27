@@ -123,6 +123,22 @@ const Musica = (() => {
     });
   });
 
+  // Lettore sempre a portata di mano: parte dalle scene pronte e continua mentre si cambia pagina.
+  // Su iPad il video parte solo toccandolo, per questo resta visibile.
+  const lettore = (t) => {
+    let b = document.getElementById('lettore-musica');
+    if (!t) { b?.remove(); return; }
+    const src = _youtube(t.url); if (!src) return;
+    if (b && b.dataset.brano === t.id) return;
+    b?.remove();
+    b = document.createElement('div'); b.id = 'lettore-musica'; b.className = 'ridotto'; b.dataset.brano = t.id; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Musica');
+    b.innerHTML = '<div class="lm-testa"><strong>' + _esc(t.nome) + '</strong><button type="button" class="btn btn-ghost" data-lm="riduci">Ingrandisci</button><button type="button" class="btn btn-ghost" data-lm="chiudi">Ferma</button></div>' +
+      '<iframe src="' + _esc(src) + '" title="' + _esc(t.nome) + '" allow="autoplay; encrypted-media"></iframe>';
+    b.addEventListener('click', (e) => { const a = e.target.closest('[data-lm]'); if (!a) return; if (a.dataset.lm === 'chiudi') { b.remove(); return; } a.textContent = b.classList.toggle('ridotto') ? 'Ingrandisci' : 'Riduci'; });
+    document.body.appendChild(b);
+  };
+  document.addEventListener('campagna-cambiata', () => lettore(null));
+
   // Contenuto del blocco "Musica e atmosfere" dello Schermo del DM
   const bloccoSchermo = () => {
     const lista = _playlist();
@@ -149,5 +165,5 @@ const Musica = (() => {
   };
   document.addEventListener('DOMContentLoaded', () => setTimeout(() => { _aggancia(); if (document.getElementById('page-musica')?.classList.contains('active')) render(); }, 200));
 
-  return { render, ascolta, bloccoSchermo, _nuova, _campo, _elimina, _togliTraccia, _aggiungiTraccia };
+  return { render, ascolta, incorpora: _youtube, lettore, bloccoSchermo, _nuova, _campo, _elimina, _togliTraccia, _aggiungiTraccia };
 })();

@@ -128,6 +128,29 @@ const CampagnaDemo = (() => {
         { id: 'sess_demo2', numero: 2, titolo: 'La cripta', data: new Date(ora - 7 * 864e5).toISOString().slice(0, 10), data_inworld: { anno: 742, mese: 8, giorno: 12 }, stato: 'giocata',
           recap: 'Fratello Orsino porta il party alla Cripta della Fiamma Quieta. All\'ingresso, i Custodi attaccano. Dentro, il primo dei tre anelli del sigillo è spezzato, e sul pavimento c\'è un\'impronta di zoccolo. Selvaggia nota che qualcuno è entrato e uscito molte volte.',
           creatoAt: ora, aggiornatoAt: ora },
+        { id: 'sess_demo3', numero: 3, titolo: 'Sotto la cenere', data: new Date(ora + 2 * 864e5).toISOString().slice(0, 10), stato: 'pianificata',
+          obiettivi: 'Scoprire chi ha spezzato il primo anello. Far incontrare Madre Cinerea.', luoghi_previsti: '@Il Tino Rovesciato, @Cripta della Fiamma Quieta', png_previsti: '@Tessa Brunvento, @Fratello Orsino, @Madre Cinerea',
+          beats: [
+            { id: 'sc_demo1', titolo: 'Tessa chiude la locanda', tipo: 'sociale', luogoId: locanda, pngIds: [tessa], mostra: ['luoghi|' + locanda, 'png|' + tessa], brano: 'tr_demo1', note: '',
+              copione: [
+                { id: 'b_demo1', t: 'leggi', testo: '<p>Il Tino Rovesciato è vuoto per la prima volta da quando siete arrivati. Tessa gira le sedie sui tavoli, una dopo l\'altra, senza guardarvi. Fuori la cenere continua a cadere, piano, come neve.</p>' },
+                { id: 'b_demo2', t: 'dialogo', pngId: tessa, testo: '<p>«Elio non è tornato. Stavolta ha preso il mantello buono. Uno non prende il mantello buono per fare un giro nei campi.»</p>' },
+                { id: 'b_demo3', t: 'prova', abilita: 'Intuizione', cd: '13', per: 'Capire che Tessa non sta dicendo tutto', si: '<p>Ha trovato un amuleto dei Custodi sotto il letto del figlio, e si vergogna a dirlo.</p>', no: '<p>Sembra solo stanca e spaventata.</p>' },
+                { id: 'b_demo4', t: 'se', se: 'promettono di proteggere Elio', testo: '<p>Tessa racconta che Elio ha visto Madre Cinerea uscire dalla cripta con una chiave di bronzo.</p>' },
+              ], uscite: [{ se: 'partono subito per la cripta', verso: 'sc_demo2' }] },
+            { id: 'sc_demo2', titolo: 'Le impronte nella cripta', tipo: 'esplorazione', principale: true, luogoId: cripta, pngIds: [orsino], mostra: ['luoghi|' + cripta], brano: 'tr_demo9', note: '',
+              copione: [
+                { id: 'b_demo5', t: 'leggi', testo: '<p>Le pareti sono calde al tatto. In fondo alla scala, tre anelli di ferro grandi come ruote pendono dal soffitto. Il primo è spezzato, e sul pavimento sotto di esso la polvere è stata calpestata da poco.</p>' },
+                { id: 'b_demo6', t: 'prova', abilita: 'Percezione', cd: '14', per: 'Notare le impronte nella polvere', si: '<p>Sono zoccoli, non stivali. Entrano ed escono molte volte.</p>', no: '<p>Un rumore di pietra, alle loro spalle: qualcuno li sta seguendo.</p>' },
+                { id: 'b_demo7', t: 'dialogo', pngId: orsino, testo: '<p>«Non toccate gli altri due. Se cadono, cado anch\'io.»</p>' },
+                { id: 'b_demo8', t: 'nota', testo: '<p>Orsino lo dice alla lettera: è legato al sigillo.</p>' },
+              ] },
+            { id: 'sc_demo3', titolo: 'Madre Cinerea offre un patto', tipo: 'cliffhanger', luogoId: ardegna, pngIds: [cinerea], mostra: ['png|' + cinerea], brano: 'tr_demo8', note: '',
+              copione: [
+                { id: 'b_demo9', t: 'dialogo', pngId: cinerea, testo: '<p>«Ho aspettato che arrivaste. Potevo chiudere quella porta, e non l\'ho fatto. Chiedetevi perché.»</p>' },
+                { id: 'b_demo10', t: 'se', se: 'la attaccano', testo: '<p>Non si difende. Alza la chiave di bronzo sopra la crepa e aspetta che si fermino.</p>' },
+              ] },
+          ], creatoAt: ora, aggiornatoAt: ora },
       ],
       tabelleCasuali: [
         { id: 'tab_demo1', nome: 'Incontri sul Monte Ardegna', dado: '20', categoria: 'Viaggio & Incontri', luoghi: [ardegna],

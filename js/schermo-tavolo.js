@@ -111,6 +111,9 @@ const SchermoTavolo = (() => {
   const _aggiorna = () => { inviaQui(); inviaLontano(); ridisegna(); };
 
   const mostra = (gruppo, id) => { _salva({ scena: { tipo: 'voce', gruppo, id, nome: _conNome }, buio: false, recenti: [gruppo + '|' + id, ...(imp().recenti || []).filter((x) => x !== gruppo + '|' + id)].slice(0, 6) }); };
+  // Per le scene pronte: tutte le immagini che si possono mostrare, e se c'e' uno schermo acceso
+  const immagini = () => GRUPPI.flatMap(([g, gruppo, f]) => f(camp()).filter((x) => x[2]).map((x) => ({ g, gruppo, id: x[0], nome: x[1] || 'Senza nome', img: x[2] })));
+  const collegato = () => !!(imp().attivo || (_finestra && !_finestra.closed));
   // Per il riquadro in Sessione: le ultime mostrate, poi quelle della prossima sessione, poi le altre
   const rapide = () => {
     const c = camp(), tutte = GRUPPI.flatMap(([g, , f]) => f(c).filter((x) => x[2]).map((x) => ({ g, id: x[0], nome: x[1] || 'Senza nome', img: x[2] })));
@@ -414,5 +417,5 @@ const SchermoTavolo = (() => {
     document.addEventListener('campagna-cambiata', () => { _fileLocale = ''; _conNome = false; setTimeout(inviaQui, 50); });
   }
 
-  return { apri, mostra, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
+  return { apri, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
 })();
