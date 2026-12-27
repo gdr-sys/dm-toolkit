@@ -2,8 +2,8 @@
 /* ============================================================
    DURATE.JS — Torce, lanterne ed effetti che finiscono da soli quando
    l'orologio di gioco va avanti (pulsanti del tempo, riposi, viaggi).
-   Si vedono nel riquadro "Tempo" dello Schermo e in Sessione, sotto il
-   party. Avvisa quando qualcosa finisce.
+   Si vedono nel riquadro "Tempo" dello Schermo e in Sessione, nel loro
+   riquadro. Avvisa quando qualcosa finisce.
    Dati: camp.durate = [{ id, nome, fine, totale }], fine in minuti
    assoluti del calendario della campagna.
    ============================================================ */
@@ -60,31 +60,29 @@ const Durate = (() => {
     '<button type="button" class="btn btn-secondary btn-sm" onclick="Durate.daCampo(this)">Aggiungi</button></div></details></div>';
   };
 
-  // ── Riquadro in Sessione, sotto il party ──
+  // ── Riquadro in Sessione ──
   let _chiave = '';
   const tessera = () => {
-    const party = document.getElementById('party-list');
-    if (!party || !camp()) return;
+    const b = document.getElementById('du-tessera');
+    if (!b || !camp()) return;
     const cal = Calendario.get(), k = cal ? camp().id + minuti(cal) + JSON.stringify(lista()) : 'no' + camp().id;
-    let b = document.getElementById('du-tessera');
-    if (b && k === _chiave) return;
+    if (k === _chiave && b.firstChild) return;
     _chiave = k;
-    if (!b) { b = document.createElement('div'); b.id = 'du-tessera'; b.className = 'pgs-box'; b.style.marginTop = '12px'; party.after(b); }
     const t = (u, n, e, cosa) => '<button type="button" class="btn btn-secondary btn-sm" onclick="Schermo._avanzaTempo(\'' + u + '\',' + n + (cosa ? ',\'' + cosa + '\'' : '') + ')">' + e + '</button>';
-    b.innerHTML = '<div class="pgs-titolo">Tempo di gioco</div>' + (cal
-      ? '<p class="du-ora"><strong>' + Calendario.getTimeStr(cal) + '</strong> ' + esc(Calendario.getDateStr(cal)) + '</p><div class="du-pronte">' + t('minuti', 10, '+10 min') + t('ore', 1, '+1 ora') + t('ore', 1, 'Riposo breve', 'Riposo breve') + t('ore', 8, 'Riposo lungo', 'Riposo lungo') + '</div>' + html()
-      : '<p class="pgs-spiega">Con il calendario della campagna attivo, qui fai passare il tempo e l\'app ti avvisa quando si spegne una torcia o finisce un incantesimo.</p><button type="button" class="btn btn-secondary btn-sm" onclick="App.navigateTo(\'calendario\')">Attiva il calendario</button>');
+    b.innerHTML = '<div class="card-header"><h2 class="card-title">Tempo di gioco</h2></div>' + (cal
+      ? '<p class="du-ora"><strong>' + Calendario.getTimeStr(cal) + '</strong><span>' + esc(Calendario.getDateStr(cal)) + '</span></p><div class="du-passa" role="group" aria-label="Fai passare il tempo">' + t('minuti', 10, '+10 min') + t('ore', 1, '+1 ora') + t('ore', 1, 'Riposo breve', 'Riposo breve') + t('ore', 8, 'Riposo lungo', 'Riposo lungo') + '</div>' + html()
+      : '<p class="st-spiega">Con il calendario della campagna attivo, qui fai passare il tempo e l\'app ti avvisa quando si spegne una torcia o finisce un incantesimo.</p><button type="button" class="btn btn-secondary btn-sm" onclick="App.navigateTo(\'calendario\')">Attiva il calendario</button>');
   };
   const disegna = () => { tessera(); try { Schermo._refreshTempo(); } catch (e) {} };
 
   const st = document.createElement('style');
   st.textContent = `
-    .du { margin-top:10px; display:flex; flex-direction:column; gap:6px; text-align:left; }
-    .du-riga { display:flex; align-items:center; gap:6px; min-height:44px; padding:4px 6px 4px 12px; border-radius:12px; border:1px solid var(--border); }
-    .du-nome { flex:1; min-width:0; font-weight:600; font-size:0.9rem; line-height:1.3; overflow-wrap:anywhere; } .du-nome small { display:block; font-weight:400; font-size:0.8rem; color:var(--text-secondary); }
-    .du-riga.quasi { border-color:var(--warning-text); } .du-riga.finita { border-color:var(--danger-text); background:color-mix(in srgb, var(--danger-text) 12%, transparent); } .du-riga.finita small { color:var(--danger-text); font-weight:600; }
-    .du-pronte { display:flex; flex-wrap:wrap; gap:6px; } .du-ora { margin:2px 0 8px; font-size:0.86rem; color:var(--text-secondary); line-height:1.4; } .du-ora strong { font-size:1.15rem; color:var(--text-primary); }
-    .du-altro summary { cursor:pointer; min-height:32px; display:flex; align-items:center; font-size:0.86rem; color:var(--text-secondary); }
+    .du { margin-top:14px; display:flex; flex-direction:column; gap:8px; text-align:left; }
+    .du-passa { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; } @media (max-width:1100px) { .du-passa { grid-template-columns:1fr 1fr; } }
+    .du-riga { display:flex; align-items:center; gap:8px; min-height:56px; padding:6px 6px 6px 16px; border-radius:16px; background:color-mix(in oklch, var(--text-primary) 7%, transparent); }
+    .du-nome { flex:1; min-width:0; font-weight:600; font-size:1rem; line-height:1.3; overflow-wrap:anywhere; } .du-nome small { display:block; font-weight:400; font-size:0.88rem; color:var(--text-secondary); }
+    .du-riga.quasi { background:color-mix(in oklch, var(--accent-primary) 20%, transparent); } .du-riga.quasi small { color:var(--text-primary); font-weight:600; } .du-riga.finita { background:color-mix(in srgb, var(--danger-text) 16%, transparent); } .du-riga.finita small { color:var(--danger-text); font-weight:600; }
+    .du-pronte { display:flex; flex-wrap:wrap; gap:8px; } .du-ora { margin:0 0 12px; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 12px; font-size:1rem; color:var(--text-secondary); line-height:1.4; } .du-ora strong { font:400 2.1rem/1 var(--font-titoli); color:var(--text-primary); font-variant-numeric:tabular-nums; }
     .du-nuova { display:flex; flex-wrap:wrap; gap:6px; } .du-nuova input { flex:1 1 130px; min-width:0; } .du-nuova select { width:auto; flex:0 0 auto; }`;
   document.head.appendChild(st);
   document.addEventListener('campagna-cambiata', () => setTimeout(tessera, 50));

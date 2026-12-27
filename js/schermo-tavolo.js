@@ -45,7 +45,7 @@ const SchermoTavolo = (() => {
   const CSS_OROLOGIO = `
       .ot-disco { width:100%; height:auto; display:block; }
       .ot-fetta { fill:color-mix(in srgb, currentColor 9%, transparent); stroke:currentColor; stroke-width:2.5; stroke-linejoin:round; }
-      .ot-fetta.piena { fill:var(--ot, var(--accent-primary)); }
+      .ot-fetta.piena { fill:var(--ot, var(--ac)); }
       .ot-disco.finito .ot-fetta { fill:var(--ot-fine, #c2372c); }`;
 
   // ── Stato della campagna ──
@@ -110,7 +110,15 @@ const SchermoTavolo = (() => {
   const _salva = (patch) => { App.saveActiveCampaign({ schermoTavolo: { ...imp(), ...patch } }); _aggiorna(); };
   const _aggiorna = () => { inviaQui(); inviaLontano(); ridisegna(); };
 
-  const mostra = (gruppo, id) => { _salva({ scena: { tipo: 'voce', gruppo, id, nome: _conNome }, buio: false }); };
+  const mostra = (gruppo, id) => { _salva({ scena: { tipo: 'voce', gruppo, id, nome: _conNome }, buio: false, recenti: [gruppo + '|' + id, ...(imp().recenti || []).filter((x) => x !== gruppo + '|' + id)].slice(0, 6) }); };
+  // Per il riquadro in Sessione: le ultime mostrate, poi quelle della prossima sessione, poi le altre
+  const rapide = () => {
+    const c = camp(), tutte = GRUPPI.flatMap(([g, , f]) => f(c).filter((x) => x[2]).map((x) => ({ g, id: x[0], nome: x[1] || 'Senza nome', img: x[2] })));
+    const rec = imp().recenti || [], previsti = JSON.stringify((c.sessioni || []).filter((s) => !s.giocata).map((s) => [s.png_previsti, s.luoghi_previsti])).toLowerCase();
+    const peso = (x) => { const r = rec.indexOf(x.g + '|' + x.id); return r >= 0 ? r : previsti.includes('@' + String(x.nome).toLowerCase()) ? 10 : 20; };
+    return tutte.map((x, i) => [peso(x), i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 6).map((x) => x[2]);
+  };
+  const _src = (u) => esc(typeof DriveBackup !== 'undefined' ? DriveBackup.toEmbeddableUrl(u) : u);
   const mostraDaScheda = (gruppo, id) => {
     const v = voce(gruppo, id);
     if (!v || !v.immagine) { Toast.show('Questa scheda non ha un\'immagine da mostrare', 'warning'); return; }
@@ -149,7 +157,7 @@ const SchermoTavolo = (() => {
     '<div class="ot-uno"><button type="button" class="ot-tocca" onclick="SchermoTavolo.cambia(\'' + o.id + '\',1)" aria-label="' + esc(o.nome) + ': ' + o.pieni + ' di ' + o.max + ', avanza di uno">' + orologio(o) + '</button>' +
     '<div class="ot-nome">' + esc(o.nome) + '</div><div class="ot-conto">' + (o.pieni >= o.max ? 'Pieno' : o.pieni + ' di ' + o.max) + '</div>' +
     '<div class="ot-tasti"><button type="button" class="btn btn-ghost btn-sm" onclick="SchermoTavolo.cambia(\'' + o.id + '\',-1)" aria-label="Togli uno spicchio">−1</button>' +
-    '<button type="button" class="btn btn-sm ' + (o.tavolo ? 'btn-primary' : 'btn-ghost') + '" aria-pressed="' + !!o.tavolo + '" title="Scegli se compare sullo schermo dei giocatori" onclick="SchermoTavolo.sulTavolo(\'' + o.id + '\')">' + (o.tavolo ? 'Visibile' : 'Nascosto') + '</button>' +
+    '<button type="button" class="btn btn-sm ' + (o.tavolo ? 'st-attiva' : 'btn-ghost') + '" aria-pressed="' + !!o.tavolo + '" title="Scegli se compare sullo schermo dei giocatori" onclick="SchermoTavolo.sulTavolo(\'' + o.id + '\')">' + (o.tavolo ? 'Visibile' : 'Nascosto') + '</button>' +
     '<button type="button" class="btn btn-ghost btn-icon-sm ot-via" onclick="SchermoTavolo.elimina(\'' + o.id + '\')" aria-label="Elimina ' + esc(o.nome) + '">' + ico('<path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/>', 14) + '</button></div></div>').join('') + '</div>'
     : '<p class="text-muted text-sm" style="margin:0 0 10px;line-height:1.5;">Un orologio conta quanto manca a qualcosa: "Arrivano le guardie", "Il soffitto crolla". Tocca il cerchio per riempire uno spicchio. Resta nascosto finché non lo rendi visibile.</p>') +
     '<div class="ot-nuovo"><input id="' + dove + '-nome" class="form-input" autocomplete="off" placeholder="es. Arrivano le guardie" aria-label="Nome del nuovo orologio" onkeydown="if(event.key===\'Enter\')SchermoTavolo.nuovoOrologio(\'' + dove + '\')">' +
@@ -172,7 +180,7 @@ const SchermoTavolo = (() => {
     if ($('modal-schermo-tavolo')) return;
     const o = document.createElement('div');
     o.className = 'modal-overlay hidden'; o.id = 'modal-schermo-tavolo'; o.style.display = 'none';
-    o.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="st-h" style="max-width:760px;"><div class="modal-header"><h2 id="st-h" style="font-family:var(--font-display);font-size:1.15rem;">Schermo del tavolo</h2>' +
+    o.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="st-h" style="max-width:760px;"><div class="modal-header"><h2 id="st-h" class="modal-title">Schermo del tavolo</h2>' +
       '<button type="button" class="btn btn-ghost btn-icon" onclick="Modal.close(\'schermo-tavolo\')" aria-label="Chiudi">' + ico('<path d="M18 6L6 18M6 6l12 12"/>') + '</button></div><div class="modal-body" id="st-corpo"></div></div>';
     document.body.appendChild(o);
   };
@@ -182,16 +190,16 @@ const SchermoTavolo = (() => {
     const c = camp(), q = _cerca.toLowerCase(), sc = imp().scena;
     const h = GRUPPI.map(([g, nome, f]) => {
       const v = f(c).filter((x) => x[2] && (!q || String(x[1] || '').toLowerCase().includes(q)));
-      return v.length ? '<h3 class="st-gruppo">' + nome + '</h3><div class="st-griglia">' + v.map((x) => '<button type="button" class="st-voce' + (sc && sc.gruppo === g && sc.id === x[0] ? ' ora' : '') + '" onclick="SchermoTavolo.mostra(\'' + g + '\',\'' + esc(x[0]) + '\')"><img src="' + esc(typeof DriveBackup !== 'undefined' ? DriveBackup.toEmbeddableUrl(x[2]) : x[2]) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span>' + esc(x[1] || 'Senza nome') + '</span></button>').join('') + '</div>' : '';
+      return v.length ? '<h3 class="st-gruppo">' + nome + '</h3><div class="st-griglia">' + v.map((x) => '<button type="button" class="st-voce' + (sc && sc.gruppo === g && sc.id === x[0] ? ' ora' : '') + '" onclick="SchermoTavolo.mostra(\'' + g + '\',\'' + esc(x[0]) + '\')"><img src="' + _src(x[2]) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span>' + esc(x[1] || 'Senza nome') + '</span></button>').join('') + '</div>' : '';
     }).join('');
     return h || '<p class="text-muted" style="padding:16px 0;">' + (q ? 'Nessuna immagine con questo nome.' : 'Le schede con un\'immagine (PNG, luoghi, mappe, documenti, oggetti) compaiono qui, pronte da mostrare.') + '</p>';
   };
 
   const disegna = () => {
     const el = $('st-corpo'); if (!el) return;
-    const s = imp(), scheda = (k, t) => '<button type="button" role="tab" class="btn btn-sm ' + (_scheda === k ? 'btn-primary' : 'btn-ghost') + '" aria-selected="' + (_scheda === k) + '" onclick="SchermoTavolo._vai(\'' + k + '\')">' + t + '</button>';
+    const s = imp(), scheda = (k, t) => '<button type="button" role="tab" class="btn btn-sm ' + (_scheda === k ? 'st-attiva' : 'btn-ghost') + '" aria-selected="' + (_scheda === k) + '" onclick="SchermoTavolo._vai(\'' + k + '\')">' + t + '</button>';
     let h = '<div class="st-ora"><div><span class="text-muted text-sm">I giocatori vedono</span><strong id="st-descr">' + esc(descrivi()) + '</strong></div>' +
-      '<button type="button" class="btn ' + (s.buio ? 'btn-primary' : 'btn-secondary') + '" onclick="SchermoTavolo.oscura()">' + (s.buio ? 'Riaccendi' : 'Oscura') + '</button>' + (s.scena ? '<button type="button" class="btn btn-ghost" onclick="SchermoTavolo.togli()">Togli</button>' : '') + '</div>' +
+      '<button type="button" class="btn ' + (s.buio ? 'st-attiva' : 'btn-secondary') + '" onclick="SchermoTavolo.oscura()">' + (s.buio ? 'Riaccendi' : 'Oscura') + '</button>' + (s.scena ? '<button type="button" class="btn btn-ghost" onclick="SchermoTavolo.togli()">Togli</button>' : '') + '</div>' +
       '<p id="st-esito" class="st-esito" role="status" hidden></p><div class="st-schede" role="tablist">' + scheda('mostra', 'Mostra') + scheda('orologi', 'Orologi') + scheda('collega', 'Collega lo schermo') + '</div>';
     if (_scheda === 'mostra') h += '<div class="st-strumenti"><input id="st-cerca" class="form-input" autocomplete="off" placeholder="Cerca un\'immagine" aria-label="Cerca un\'immagine" value="' + esc(_cerca) + '" oninput="SchermoTavolo._cercaVoce(this.value)">' +
       '<label class="btn btn-secondary" style="cursor:pointer;">Dal dispositivo<input type="file" accept="image/*" hidden onchange="SchermoTavolo.daFile(this)"></label></div>' +
@@ -248,16 +256,15 @@ const SchermoTavolo = (() => {
   // ── Tessera in Sessione Live ──
   let _chiave = '';
   const tessera = () => {
-    const lista = $('party-list'); if (!lista || !camp()) return;
-    let b = $('st-tessera');
-    const s = imp(), k = JSON.stringify([s.buio, s.scena, orologi(), descrivi()]);
-    if (b && b.parentNode === lista.parentNode && k === _chiave) return;
+    const b = $('st-tessera'); if (!b || !camp()) return;
+    const s = imp(), k = JSON.stringify([camp().id, s.attivo, s.buio, s.scena, orologi(), descrivi(), rapide().map((x) => [x.id, x.nome, x.img.length, x.img.slice(-40)])]);
+    if (k === _chiave && b.firstChild) return;
     _chiave = k;
-    if (!b) { b = document.createElement('div'); b.id = 'st-tessera'; b.className = 'pgs-box'; }
-    if (b.parentNode !== lista.parentNode) lista.parentNode.insertBefore(b, lista);
-    b.innerHTML = '<div class="pgs-titolo">Schermo del tavolo</div><p class="pgs-spiega">' + (s.scena || s.buio ? 'I giocatori vedono: ' + esc(descrivi()) + '.' : 'Mostra immagini e orologi su una TV, un tablet o i telefoni.') + '</p>' +
+    const r = rapide();
+    b.innerHTML = '<div class="card-header"><h2 class="card-title">Schermo del tavolo</h2></div><p class="st-spiega">' + (s.scena || s.buio ? 'I giocatori vedono: <strong>' + esc(descrivi()) + '</strong>' : r.length ? 'Tocca un\'immagine per mostrarla su una TV, un tablet o i telefoni.' : 'Mostra immagini e orologi su una TV, un tablet o i telefoni.') + '</p>' +
+      (r.length ? '<div class="st-rapide">' + r.map((x) => { const ora = s.scena?.gruppo === x.g && s.scena?.id === x.id; return '<button type="button" class="st-voce' + (ora ? ' ora' : '') + '" aria-pressed="' + ora + '" onclick="SchermoTavolo.mostraDaScheda(\'' + x.g + '\',\'' + esc(x.id) + '\')"><img src="' + _src(x.img) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span>' + esc(x.nome) + '</span></button>'; }).join('') + '</div>' : '') +
       (orologi().length ? '<div class="ot-mini">' + orologi().map((o) => '<button type="button" onclick="SchermoTavolo.cambia(\'' + o.id + '\',1)" title="Avanza di uno" aria-label="' + esc(o.nome) + ': ' + o.pieni + ' di ' + o.max + ', avanza di uno">' + orologio(o) + '<span>' + esc(o.nome) + '</span></button>').join('') + '</div>' : '') +
-      '<div class="st-tasti"><button type="button" class="btn btn-primary btn-sm" onclick="SchermoTavolo.apri(\'mostra\')">Mostra</button><button type="button" class="btn btn-secondary btn-sm" onclick="SchermoTavolo.apri(\'orologi\')">Orologi</button>' +
+      '<div class="st-tasti"><button type="button" class="btn btn-sm btn-secondary" onclick="SchermoTavolo.apri(\'mostra\')">' + (r.length ? 'Tutte le immagini' : 'Mostra un\'immagine') + '</button><button type="button" class="btn ' + (s.attivo ? 'btn-secondary' : 'btn-primary') + ' btn-sm" onclick="SchermoTavolo.apri(\'collega\')">' + (s.attivo ? 'Codice QR' : 'Collega con QR') + '</button><button type="button" class="btn btn-secondary btn-sm" onclick="SchermoTavolo.apri(\'orologi\')">Orologi</button>' +
       (s.scena || s.buio ? '<button type="button" class="btn btn-ghost btn-sm" onclick="SchermoTavolo.oscura()">' + (s.buio ? 'Riaccendi' : 'Oscura') + '</button>' : '') + '</div>';
   };
 
@@ -265,31 +272,42 @@ const SchermoTavolo = (() => {
     const st = document.createElement('style');
     st.textContent = `
       ${CSS_OROLOGIO}
+      .st-spiega { margin:0 0 12px; line-height:1.5; font-size:1rem; color:var(--text-secondary); } .st-spiega strong { color:var(--text-primary); }
+      #st-tessera .btn, #du-tessera .btn, #modal-schermo-tavolo .modal-body .btn, #modal-nomi-collegare .modal-footer .btn, #modal-ancora-da-usare .modal-body .btn { min-height:44px; padding:10px 16px; font-size:0.92rem; }
+      #modal-schermo-tavolo .form-input, #modal-schermo-tavolo .form-select, #du-tessera .form-input, #du-tessera .form-select { min-height:44px; font-size:1rem; }
+      .btn:is(.st-attiva, #st-mai) { background:var(--text-primary) !important; color:var(--bg-primary) !important; }
+      #st-tessera { display:flex; flex-direction:column; } #st-tessera .st-tasti { margin-top:auto; padding-top:16px; display:grid; grid-template-columns:1fr 1fr; gap:8px; } #st-tessera .st-tasti .btn { padding:10px 8px; }
+      .st-rapide { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+      @media (min-width:1100px) { .st-rapide { grid-template-columns:repeat(6,minmax(0,1fr)); } #st-tessera .st-tasti { grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); } }
+      :root:not([data-theme="light"]) :is(.st-check, .ndc-riga, #sz-body) input[type="checkbox"] { color-scheme:dark; }
       .ot-griglia { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:12px; margin-bottom:14px; }
       .ot-uno .ot-via { position:absolute; top:4px; right:4px; width:36px; min-width:36px; height:36px; min-height:36px; padding:0; display:grid; place-items:center; border-radius:50%; background:none; }
-      .ot-uno { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 10px; border:1px solid var(--border); border-radius:16px; background:var(--bg-card); text-align:center; }
+      .ot-uno { position:relative; display:flex; flex-direction:column; align-items:center; gap:4px; padding:14px 10px; border-radius:16px; background:var(--bg-card); text-align:center; }
       .ot-tocca { width:112px; padding:0; border:0; background:none; color:var(--text-primary); cursor:pointer; border-radius:50%; }
       .ot-nome { font-weight:600; line-height:1.3; overflow-wrap:anywhere; }
-      .ot-conto { font-size:0.84rem; color:var(--text-secondary); }
+      .ot-conto { font-size:0.9rem; color:var(--text-secondary); }
       .ot-tasti { display:flex; flex-wrap:wrap; justify-content:center; gap:4px; margin-top:4px; }
       .ot-nuovo { display:flex; flex-wrap:wrap; gap:8px; }
       .ot-nuovo input { flex:1 1 180px; } .ot-nuovo select { flex:0 0 auto; width:auto; }
-      .ot-mini { display:flex; flex-wrap:wrap; gap:8px; margin:4px 0 10px; }
-      .ot-mini button { display:flex; align-items:center; gap:8px; min-height:44px; padding:4px 12px 4px 4px; border:1px solid var(--border); border-radius:999px; background:var(--bg-card); color:var(--text-primary); font:inherit; font-size:0.86rem; cursor:pointer; text-align:left; }
+      .ot-mini { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0 0; }
+      .ot-mini button { display:flex; align-items:center; gap:8px; min-height:44px; padding:4px 14px 4px 4px; border:0; border-radius:999px; background:color-mix(in oklch, var(--text-primary) 9%, transparent); color:var(--text-primary); font:inherit; font-size:0.92rem; cursor:pointer; text-align:left; }
       .ot-mini svg { width:36px; flex-shrink:0; }
-      .st-ora { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:12px 14px; border-radius:14px; background:var(--bg-secondary); border:1px solid var(--border); }
+      .st-ora { display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding:12px 14px; border-radius:16px; background:var(--bg-card); }
       .st-ora > div { flex:1 1 160px; min-width:0; display:flex; flex-direction:column; }
       .st-esito { margin:8px 0 0; padding:9px 12px; border-radius:10px; background:color-mix(in srgb, var(--warning-text, #b8860b) 14%, transparent); font-size:0.88rem; line-height:1.45; }
-      .st-schede { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; } .st-schede .btn { min-height:40px; }
+      .st-schede { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; } 
       .st-strumenti { display:flex; gap:8px; flex-wrap:wrap; } .st-strumenti input.form-input { flex:1 1 180px; }
-      .st-check { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; font-size:0.92rem; } .st-check input { accent-color:var(--accent-primary); width:18px; height:18px; }
-      .st-gruppo { font-family:var(--font-display); font-size:1rem; margin:16px 0 8px; }
-      .st-griglia { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:8px; }
-      .st-voce { padding:0; border:2px solid var(--border); border-radius:12px; overflow:hidden; background:var(--bg-card); color:var(--text-primary); font:inherit; cursor:pointer; text-align:left; }
+      .st-check { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; font-size:0.92rem; } .st-check input { accent-color:var(--ac); width:22px; height:22px; }
+      .st-gruppo { font-size:1.3rem; line-height:1.15; margin:24px 0 10px; }
+      .st-griglia { display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:10px; }
+      .st-voce { display:flex; flex-direction:column; justify-content:flex-start; align-items:stretch; min-width:0; padding:0; border:0; border-radius:14px; overflow:hidden; background:color-mix(in oklch, var(--text-primary) 9%, transparent); color:var(--text-primary); font:inherit; cursor:pointer; text-align:left; transition:background .15s; } .st-voce:hover { background:color-mix(in oklch, var(--text-primary) 16%, transparent); }
       .st-voce img { width:100%; aspect-ratio:1; object-fit:cover; display:block; }
-      .st-voce span { display:block; padding:6px 8px; font-size:0.82rem; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-      .st-voce.ora { border-color:var(--accent-primary); box-shadow:0 0 0 2px var(--accent-primary); }
-      .st-testo { margin-top:18px; border-top:1px solid var(--border); padding-top:10px; } .st-testo summary { cursor:pointer; min-height:36px; font-weight:600; } .st-testo > * + * { margin-top:8px; }
+      .st-voce span { display:block; margin:8px 10px; font-size:0.88rem; font-weight:600; line-height:1.25; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+      .st-voce.ora, .st-voce.ora:hover { background:var(--ac); color:var(--ac-t); box-shadow:0 0 0 2px var(--ac); }
+      .st-testo { margin-top:20px; }
+      .st-testo summary, .du-altro summary, .boss-regola summary { cursor:pointer; list-style:none; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:1rem; font-weight:600; color:var(--text-primary); }
+      .st-testo summary::-webkit-details-marker, .du-altro summary::-webkit-details-marker, .boss-regola summary::-webkit-details-marker { display:none; }
+      .st-testo summary::after, .du-altro summary::after, .boss-regola summary::after { content:''; width:9px; height:9px; margin-right:4px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg); } details[open] > summary::after { transform:translateY(2px) rotate(-135deg) !important; } .st-testo > * + * { margin-top:8px; }
       .st-qr { display:flex; flex-wrap:wrap; gap:18px; align-items:flex-start; } .st-qr > svg { width:210px; flex-shrink:0; border-radius:12px; } .st-qr > div { flex:1 1 220px; } .st-qr p { margin:0 0 10px; line-height:1.55; }
       .st-tasti { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }`;
     document.head.appendChild(st);

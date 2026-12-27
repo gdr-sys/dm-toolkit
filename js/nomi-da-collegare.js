@@ -113,7 +113,7 @@ const NomiDaCollegare = (() => {
     let o = document.getElementById('modal-nomi-collegare');
     if (!o) {
       o = document.createElement('div'); o.className = 'modal-overlay hidden'; o.id = 'modal-nomi-collegare'; o.style.display = 'none';
-      o.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="ndc-h" style="max-width:680px;"><div class="modal-header"><h2 id="ndc-h" style="font-family:var(--font-display);font-size:1.15rem;">Nomi da collegare</h2>' +
+      o.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="ndc-h" style="max-width:680px;"><div class="modal-header"><h2 id="ndc-h" class="modal-title">Nomi da collegare</h2>' +
         '<button type="button" class="btn btn-ghost btn-icon" onclick="Modal.close(\'nomi-collegare\')" aria-label="Chiudi"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="modal-body"></div><div class="modal-footer"></div></div>';
       document.body.appendChild(o);
     }
@@ -166,10 +166,10 @@ const NomiDaCollegare = (() => {
 
   const st = document.createElement('style');
   st.textContent = `
-    .ndc h3 { font-family:var(--font-display); font-size:1rem; margin:14px 0 4px; }
-    .ndc-riga { display:flex; gap:12px; align-items:flex-start; padding:10px 0; min-height:44px; border-bottom:1px solid var(--border); cursor:pointer; font-size:0.92rem; line-height:1.5; }
-    .ndc-riga input { accent-color:var(--accent-primary); width:20px; height:20px; flex-shrink:0; margin-top:2px; } .ndc-riga > span { min-width:0; overflow-wrap:anywhere; color:var(--text-secondary); } .ndc-riga b { color:var(--text-primary); }
-    .ndc-riga small { display:block; font-size:0.8rem; color:var(--text-secondary); } .ndc-riga:has(input:not(:checked)) > span { opacity:0.55; }
+    .ndc h3 { font-size:1.3rem; line-height:1.15; margin:24px 0 6px; }
+    .ndc-riga { display:flex; gap:12px; align-items:flex-start; padding:10px 0; min-height:44px; border-bottom:1px solid var(--border); cursor:pointer; font-size:1rem; line-height:1.5; }
+    .ndc-riga input { accent-color:var(--ac); width:22px; height:22px; flex-shrink:0; margin-top:2px; } .ndc-riga > span { min-width:0; overflow-wrap:anywhere; color:var(--text-secondary); } .ndc-riga b { color:var(--text-primary); }
+    .ndc-riga small { display:block; font-size:0.88rem; color:var(--text-secondary); } .ndc-riga:has(input:not(:checked)) > span { opacity:0.55; }
     #modal-nomi-collegare .modal-footer { flex-wrap:wrap; }`;
   document.head.appendChild(st);
   return { trova, apri, conferma, annulla, riproponi, pulsante, _conta, _voci };

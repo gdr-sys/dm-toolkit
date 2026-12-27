@@ -43,7 +43,7 @@ const AncoraDaUsare = (() => {
   const _assicura = () => {
     if (document.getElementById('modal-ancora-da-usare')) return;
     const o = document.createElement('div'); o.className = 'modal-overlay hidden'; o.id = 'modal-ancora-da-usare'; o.style.display = 'none';
-    o.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="adu-h" style="max-width:680px;"><div class="modal-header"><h2 id="adu-h" style="font-family:var(--font-display);font-size:1.15rem;">Ancora da usare</h2>' +
+    o.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="adu-h" style="max-width:680px;"><div class="modal-header"><h2 id="adu-h" class="modal-title">Ancora da usare</h2>' +
       '<button type="button" class="btn btn-ghost btn-icon" onclick="Modal.close(\'ancora-da-usare\')" aria-label="Chiudi"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="modal-body" id="adu-corpo"></div></div>';
     document.body.appendChild(o);
   };
@@ -77,10 +77,10 @@ const AncoraDaUsare = (() => {
 
   const st = document.createElement('style');
   st.textContent = `
-    .adu-riga { display:flex; align-items:center; gap:6px; min-height:52px; border-bottom:1px solid var(--border); }
-    .adu-nome { flex:1; min-width:0; padding:8px 0; border:0; background:none; color:var(--text-primary); font:inherit; font-weight:600; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
-    .adu-nome small { display:block; font-weight:400; font-size:0.8rem; color:var(--text-secondary); } .adu-nome:hover { text-decoration:underline; text-underline-offset:3px; }
-    .adu-pronto { font-size:0.82rem; color:var(--success-text); padding:0 8px; }`;
+    .adu-riga { display:flex; flex-wrap:wrap; align-items:center; gap:8px; padding:8px 0; min-height:60px; border-bottom:1px solid var(--border); }
+    .adu-nome { flex:1 1 170px; min-width:0; min-height:44px; padding:4px 0; border:0; background:none; color:var(--text-primary); font:inherit; font-weight:600; text-align:left; cursor:pointer; overflow-wrap:anywhere; }
+    .adu-nome small { display:block; font-weight:400; font-size:0.88rem; color:var(--text-secondary); } .adu-nome:hover { text-decoration:underline; text-underline-offset:3px; }
+    .adu-pronto { font-size:0.92rem; color:var(--success-text); padding:0 8px; }`;
   document.head.appendChild(st);
   return { apri, raccogli, apriVoce, segna, ripristina, prossima };
 })();

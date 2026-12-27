@@ -107,18 +107,18 @@ const Boss = (() => {
 
   const st = document.createElement('style');
   st.textContent = `
-    .boss { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px 22px; padding-top:6px; margin-top:2px; border-top:1px dashed var(--border); }
-    .boss-riga { display:flex; align-items:center; gap:10px; min-height:40px; font-size:0.86rem; color:var(--text-secondary); }
+    .boss { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px 22px; padding:6px 14px; margin-top:6px; border-radius:16px; background:color-mix(in oklch, var(--text-primary) 6%, transparent); }
+    .boss-riga { display:flex; align-items:center; gap:10px; min-height:44px; font-size:0.95rem; color:var(--text-secondary); }
     .boss-riga > span:first-child { flex:1 1 auto; min-width:0; } .boss-riga b { color:var(--text-primary); }
     .boss-riga.ora { padding:0 10px; border-radius:12px; background:color-mix(in srgb, var(--accent-primary) 16%, transparent); color:var(--text-primary); }
-    .boss-segni { display:flex; } .boss-tasti { display:flex; gap:4px; }
-    .boss-segno { width:32px; height:40px; padding:0; border:0; background:none; cursor:pointer; display:grid; place-items:center; color:var(--accent-primary); }
+    .boss-segni { display:flex; } .boss-tasti { display:flex; gap:6px; } .boss-tasti .btn { min-height:44px; padding:10px 16px; font-size:0.92rem; }
+    .boss-segno { width:36px; height:44px; padding:0; border:0; background:none; cursor:pointer; display:grid; place-items:center; color:var(--ac); }
     .boss-segno::before { content:''; width:18px; height:18px; border:2px solid currentColor; transform:rotate(45deg); border-radius:4px; }
     .boss-segno.pieno::before { background:currentColor; }
-    .boss-promemoria { font-size:0.8rem; line-height:1.4; color:var(--text-secondary); margin-top:2px; }
-    .boss-regola { margin-bottom:12px; padding:8px 12px; border:1px solid var(--border); border-radius:12px; } .boss-regola summary { cursor:pointer; min-height:28px; font-weight:600; }
-    .boss-regola div { display:flex; flex-wrap:wrap; gap:10px 18px; padding-top:8px; } .boss-regola label { display:flex; align-items:center; gap:8px; font-size:0.88rem; } .boss-regola input { width:72px; }
-    @media (max-width:700px) { .boss { flex-direction:column; } .boss-segno { width:36px; } }`;
+    .boss-promemoria { font-size:0.9rem; line-height:1.45; color:var(--text-secondary); margin-top:2px; }
+    .boss-regola { margin-bottom:12px; padding:4px 16px; border-radius:16px; background:color-mix(in oklch, var(--text-primary) 6%, transparent); }
+    .boss-regola div { display:flex; flex-wrap:wrap; gap:10px 18px; padding:4px 0 12px; } .boss-regola label { display:flex; align-items:center; gap:8px; font-size:0.95rem; } .boss-regola input { width:72px; min-height:44px; }
+    @media (max-width:700px) { .boss { flex-direction:column; } }`;
   document.head.appendChild(st);
 
   return { riga, segna, usa, tira, inizioTurno, promemoria, regola, cambia, poteri };
