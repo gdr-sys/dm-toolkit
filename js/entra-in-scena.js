@@ -108,7 +108,7 @@ const EntraInScena = (() => {
           '<button type="button" class="btn btn-primary" onclick="EntraInScena.aScena()">Crea la scena</button>' +
           '<button type="button" class="btn btn-ghost" onclick="EntraInScena.copia()">Copia</button>' +
           '<button type="button" class="btn btn-ghost" onclick="EntraInScena.aNote()">Aggiungi alle note della sessione</button>' +
-          '<button type="button" class="btn btn-primary" style="margin-left:auto;" onclick="EntraInScena.rigenera()">Rigenera</button>' +
+          '<button type="button" class="btn btn-ghost" style="margin-left:auto;" onclick="EntraInScena.rigenera()">Rigenera</button>' +
         '</div>' +
       '</div>';
     document.body.appendChild(o);

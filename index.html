@@ -7954,7 +7954,7 @@ const Compendio = (() => {
         '</div>';
     }
 
-    openDetailModal(h.nome, ImmagineHB.scheda(h) + content);
+    openDetailModal(h.nome, ImmagineHB.scheda(h) + content + (h.immagine || ['spells','rules'].includes(h.categoria) ? '' : '<button type="button" class="btn btn-ghost btn-sm" style="margin-top:14px;" onclick="Modal.close(\'comp-detail\');ImmaginiSchede.homebrew(\'' + h.id + '\')">Crea un\'immagine</button>'));
   };
 
   const _hbFormFields = (cat, h) => {
@@ -17276,7 +17276,7 @@ const WikiSections = (() => {
         (sottoKey ? '<p class="mz-ruolo">' + _escHtml(item[sottoKey]) + '</p>' : '') +
         (fatti ? '<ul class="mz-fatti">' + fatti + '</ul>' : '') +
         '<div class="mz-azioni"><button type="button" class="btn btn-ghost btn-sm" onclick="WikiSections.editCard(\'' + type + '\',\'' + item.id + '\')">' +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifica</button>' + (typeof NomiDaCollegare !== 'undefined' ? NomiDaCollegare.pulsante(type, item.id) : '') + (type === 'sessioni' && item._origId && typeof ScenePlanner !== 'undefined' ? '<button type="button" class="btn btn-ghost btn-sm" onclick="ScenePlanner.perSessione(\'' + item._origId + '\')">Scene</button>' : '') + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '') + '</div>' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifica</button>' + (typeof NomiDaCollegare !== 'undefined' ? NomiDaCollegare.pulsante(type, item.id) : '') + (typeof ImmaginiSchede !== 'undefined' && !item.immagine ? ImmaginiSchede.pulsante(type, item.id) : '') + (type === 'sessioni' && item._origId && typeof ScenePlanner !== 'undefined' ? '<button type="button" class="btn btn-ghost btn-sm" onclick="ScenePlanner.perSessione(\'' + item._origId + '\')">Scene</button>' : '') + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '') + '</div>' +
         '</div>';
       const testi = lunghi.length ? '<div class="mz-testi">' + lunghi.map(([l, t]) => '<section class="mz-sez"><h3>' + _escHtml(l) + '</h3><div>' + t + '</div></section>').join('') + '</div>'
         : (item.note ? '' : '<div class="mz-testi"><p class="text-muted" style="margin:0;">Nessuna descrizione. Usa Modifica per aggiungerla.</p></div>');
@@ -17310,7 +17310,7 @@ const WikiSections = (() => {
             '<button onclick="WikiSections.editCard(\'' + type + '\',\'' + item.id + '\')" ' +
               'class="btn btn-ghost btn-sm" style="display:flex;align-items:center;gap:4px;">' +
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
-              'Modifica</button>' + (typeof NomiDaCollegare !== 'undefined' ? NomiDaCollegare.pulsante(type, item.id) : '') + (type === 'sessioni' && item._origId && typeof ScenePlanner !== 'undefined' ? '<button type="button" class="btn btn-ghost btn-sm" onclick="ScenePlanner.perSessione(\'' + item._origId + '\')">Scene</button>' : '') + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '')
+              'Modifica</button>' + (typeof NomiDaCollegare !== 'undefined' ? NomiDaCollegare.pulsante(type, item.id) : '') + (typeof ImmaginiSchede !== 'undefined' && !item.immagine ? ImmaginiSchede.pulsante(type, item.id) : '') + (type === 'sessioni' && item._origId && typeof ScenePlanner !== 'undefined' ? '<button type="button" class="btn btn-ghost btn-sm" onclick="ScenePlanner.perSessione(\'' + item._origId + '\')">Scene</button>' : '') + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '')
           ) +
           (isEdit ?
             '<button onclick="WikiSections.deleteCard(\'' + type + '\',\'' + item.id + '\')" ' +
@@ -17346,7 +17346,7 @@ const WikiSections = (() => {
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>' +
               'Carica dal dispositivo' +
               '<input type="file" accept="image/*" style="display:none;" onchange="WikiSections._onImageFilePicked(event,\'' + type + '\')">' +
-            '</label>' +
+            '</label>' + (typeof ImmaginiSchede !== 'undefined' ? ImmaginiSchede.pulsante(type, item.id) : '') +
             (typeof DriveBackup !== 'undefined' && !DriveBackup.isConnected()
               ? '<div style="font-size:0.76rem;line-height:1.45;color:var(--text-muted);">Google Drive non è collegato: un\'immagine caricata dal dispositivo resta <strong>solo su questo dispositivo</strong> (non arriva agli altri né sul cloud). Collega Drive dalle Impostazioni per vederla ovunque.</div>'
               : '') +
@@ -23188,6 +23188,8 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/cartografo-ritocchi.js"></script>
 <script src="js/cartografo.js"></script>
 <script src="js/scene-pronte.js"></script>
+<script src="js/crea-immagine.js"></script>
+<script src="js/immagini-schede.js"></script>
 <script src="js/scrittoio.js"></script>
 <script src="js/editor-testo.js"></script>
 <script src="js/incontri-casuali.js"></script>

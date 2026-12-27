@@ -31,7 +31,7 @@ const ImmagineHB = (() => {
   // Nella finestra Modifica
   const _dentro = () => (_ora ? '<img src="' + esc(_ora) + '" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:12px;">' : '') +
     '<label class="btn btn-secondary btn-sm" style="cursor:pointer;">' + (_ora ? 'Cambia' : 'Scegli immagine') + '<input type="file" accept="image/*" hidden onchange="ImmagineHB._scelta(this)"></label>' +
-    (_ora ? '<button type="button" class="btn btn-ghost btn-sm" onclick="ImmagineHB._togli()">Togli</button>' : '');
+    (_ora ? '<button type="button" class="btn btn-ghost btn-sm" onclick="ImmagineHB._togli()">Togli</button>' : '<button type="button" class="btn btn-ghost btn-sm" onclick="ImmaginiSchede.modulo()">Crea un\'immagine</button>');
   const _disegna = () => { const el = document.getElementById('hb-immagine'); if (el) el.innerHTML = _dentro(); };
   const campo = (h) => { _ora = h?.immagine || ''; return '<div class="form-group"><div class="form-label">Immagine</div><div id="hb-immagine" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">' + _dentro() + '</div></div>'; };
   const _scelta = async (input) => {
@@ -41,6 +41,7 @@ const ImmagineHB = (() => {
   };
   const _togli = () => { _ora = ''; _disegna(); };
   const valore = () => _ora;
+  const metti = (img) => { _ora = img; _disegna(); };
 
-  return { rimpicciolisci, scheda, riga, campo, valore, _scelta, _togli };
+  return { rimpicciolisci, scheda, riga, campo, valore, metti, _scelta, _togli };
 })();
