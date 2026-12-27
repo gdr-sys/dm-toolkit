@@ -9394,6 +9394,7 @@ const Schermo = (() => {
         <button class="btn btn-ghost btn-sm" style="font-size:0.65rem;" onclick="Schermo._avanzaTempo('minuti',-10)">−10 min</button>
         <button class="btn btn-ghost btn-sm" style="font-size:0.65rem;" onclick="Schermo._avanzaTempo('giorni',-1)">−1 giorno</button>
       </div>
+      ${Durate.html()}
       <button class="btn btn-ghost btn-sm" style="font-size:0.65rem;width:100%;margin-top:4px;" onclick="App.navigateTo('calendario');setTimeout(()=>{try{CalendarioUI.showTab('config')}catch(e){}},150)">Imposta data e ora</button>`;
   };
 
@@ -21358,7 +21359,7 @@ const Calendario = (() => {
     return c;
   };
 
-  const save = (cal) => App.saveActiveCampaign({ calendario: cal });
+  const save = (cal) => { const prima = get(); App.saveActiveCampaign({ calendario: cal }); Durate.passato(prima, cal); };
   const get = () => App.getActiveCampaign()?.calendario || null;
 
   // Somma dei giorni di tutti i mesi del preset (varia da preset a preset: es. Greyhawk
@@ -23327,6 +23328,7 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/pg-da-scheda.js"></script>
 <script src="js/condividi.js"></script>
 <script src="js/boss.js"></script>
+<script src="js/durate.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/schermo-tavolo.js"></script>
 <script src="js/ai-giocatori.js"></script>
