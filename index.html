@@ -8481,6 +8481,12 @@ const Schermo = (() => {
       desc: 'Timer funzionante con allarme visivo',
       defaultSize: 'sm',
     },
+    orologi: {
+      label: 'Orologi di tensione',
+      icon: _svgIcon('<circle cx="12" cy="12" r="10"/><path d="M12 2v20M2 12h20"/><path d="M12 12V2a10 10 0 0 1 10 10z" fill="currentColor"/>'),
+      desc: 'Quanto manca a qualcosa, a spicchi da riempire',
+      defaultSize: 'md',
+    },
     preferiti: {
       label: 'Preferiti Compendio',
       icon: _svgIcon('<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>'),
@@ -8790,6 +8796,7 @@ const Schermo = (() => {
       case 'dc':             el.innerHTML = renderDC(); break;
       case 'tempo':          el.innerHTML = renderTempo(); break;
       case 'timer':          TimerBlock.init(block.id, el); break;
+      case 'orologi':        SchermoTavolo.blocco(block.id, el); break;
       case 'custom':         el.innerHTML = renderCustom(block); break;
       case 'velocita':       el.innerHTML = renderVelocita(block.id); break;
       default:               el.innerHTML = '<div class="text-muted text-sm">Blocco sconosciuto</div>';
@@ -17463,7 +17470,7 @@ const WikiSections = (() => {
         (sottoKey ? '<p class="mz-ruolo">' + _escHtml(item[sottoKey]) + '</p>' : '') +
         (fatti ? '<ul class="mz-fatti">' + fatti + '</ul>' : '') +
         '<div class="mz-azioni"><button type="button" class="btn btn-ghost btn-sm" onclick="WikiSections.editCard(\'' + type + '\',\'' + item.id + '\')">' +
-          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifica</button>' + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '') + '</div>' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg> Modifica</button>' + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '') + '</div>' +
         '</div>';
       const testi = lunghi.length ? '<div class="mz-testi">' + lunghi.map(([l, t]) => '<section class="mz-sez"><h3>' + _escHtml(l) + '</h3><div>' + t + '</div></section>').join('') + '</div>'
         : (item.note ? '' : '<div class="mz-testi"><p class="text-muted" style="margin:0;">Nessuna descrizione. Usa Modifica per aggiungerla.</p></div>');
@@ -17497,7 +17504,7 @@ const WikiSections = (() => {
             '<button onclick="WikiSections.editCard(\'' + type + '\',\'' + item.id + '\')" ' +
               'class="btn btn-ghost btn-sm" style="display:flex;align-items:center;gap:4px;">' +
               '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>' +
-              'Modifica</button>' + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '')
+              'Modifica</button>' + (typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.pulsante(type, item) : '') + (typeof Condividi !== 'undefined' && type !== 'pg' && type !== 'sessioni' ? '<button type="button" class="btn btn-ghost btn-sm cdv-btn" onclick="Condividi.apri(\'' + type + '\',\'' + item.id + '\')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> ' + _escHtml(Condividi.etichetta(type, item.id)) + '</button>' : '')
           ) +
           (isEdit ?
             '<button onclick="WikiSections.deleteCard(\'' + type + '\',\'' + item.id + '\')" ' +
@@ -23305,6 +23312,8 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/fili-sospesi.js"></script>
 <script src="js/pg-da-scheda.js"></script>
 <script src="js/condividi.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/schermo-tavolo.js"></script>
 <script src="js/ai-giocatori.js"></script>
 <script src="js/scheda-rapida.js"></script>
 <script src="js/previously-on.js"></script>
