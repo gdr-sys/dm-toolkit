@@ -5,7 +5,8 @@
 // in Sessione Live il master trova una tessera con quattro cose da fare:
 //   - Dai PE e bottino: PE a testa; monete e oggetti a ciascuno o nella borsa
 //     del gruppo (pg_live/<pg>/doni/<id>: il giocatore li prende con un tocco)
-//   - Messaggio segreto a uno o più giocatori (pg_live/<pg>/messaggi/<id>)
+//   - Messaggio segreto a uno o più giocatori (pg_live/<pg>/messaggi/<id>),
+//     anche con un'immagine della campagna (viaggia solo il link)
 //   - Borsa del gruppo: monete e oggetti comuni (pg_live/_gruppo/borsa),
 //     che i giocatori prendono e riempiono da Pocket Hero
 //   - Riassunti: le sessioni giocate che i giocatori leggono nel Diario
@@ -92,6 +93,7 @@ const AiGiocatori = (() => {
     if (!codice() || !db()) { Toast.show('Serve la campagna condivisa (Collabora) e internet', 'warning'); return; }
     modo = m; prima = dati || null;
     riempi();
+    document.body.appendChild(finestra()); // davanti alla finestra da cui si arriva (scena, schermo)
     Modal.open('ai-giocatori');
   };
   const riempi = () => {
@@ -172,13 +174,21 @@ const AiGiocatori = (() => {
     t.textContent = 'Messaggio segreto';
     const pg = giocatori(), dati = tutto();
     const mandati = pg.flatMap(g => elenco((dati[g.slug] || {}).messaggi).map(m => ({ ...m, slug: g.slug, nome: g.nome }))).sort((a, b) => (b.at || 0) - (a.at || 0));
+    const p = prima || {}, per = String(p.per || '').toLowerCase();
+    const imm = typeof SchermoTavolo !== 'undefined' ? SchermoTavolo.immagini() : [], trova = v => imm.find(x => x.g + '|' + x.id === v);
+    const src = u => (typeof DriveBackup !== 'undefined' ? DriveBackup.toEmbeddableUrl(u) : u);
     corpo.innerHTML =
-      '<div class="cdv-sez"><div class="cdv-et">A chi</div>' + sceltaGiocatori(g => prima && prima.pg === g.slug) + '</div>' +
-      '<div class="cdv-sez"><label class="cdv-et" for="aig-testo">Messaggio</label><textarea id="aig-testo" class="form-input" rows="4" placeholder="Senti una voce che solo tu capisci: «Non fidarti del capitano»."></textarea>' +
-      '<p class="text-muted text-sm" style="margin:6px 0 0;">Lo legge solo chi scegli, nel Diario di Pocket Hero alla voce Dal master. Gli altri non sanno niente.</p></div>' +
+      '<div class="cdv-sez"><div class="cdv-et">A chi</div>' + sceltaGiocatori(g => p.pg === g.slug || (g.nome && per.includes(String(g.nome).toLowerCase().split(' ')[0]))) + '</div>' +
+      '<div class="cdv-sez"><label class="cdv-et" for="aig-testo">Messaggio</label><textarea id="aig-testo" class="form-input" rows="4" placeholder="Senti una voce che solo tu capisci: «Non fidarti del capitano».">' + esc(p.testo || '') + '</textarea></div>' +
+      (imm.length ? '<div class="cdv-sez"><label class="cdv-et" for="aig-img">Immagine (facoltativa)</label><select id="aig-img" class="form-select" style="width:100%;min-height:44px;font-size:1rem;"><option value="">Nessuna</option>' + [...new Set(imm.map(x => x.gruppo))].map(g => '<optgroup label="' + esc(g) + '">' + imm.filter(x => x.gruppo === g).map(x => '<option value="' + esc(x.g + '|' + x.id) + '"' + (p.immagine === x.g + '|' + x.id ? ' selected' : '') + '>' + esc(x.nome) + '</option>').join('') + '</optgroup>').join('') + '</select><img id="aig-vista" alt="" hidden style="display:block;max-width:100%;max-height:220px;margin-top:10px;border-radius:16px;"></div>' : '') +
+      '<div class="cdv-sez">' +
+      '<p class="text-muted text-sm" style="margin:0;">Lo vede solo chi scegli, nel Diario di Pocket Hero alla voce Dal master. Gli altri non sanno niente.</p></div>' +
       (mandati.length ? '<div class="cdv-sez"><div class="cdv-et">Già mandati</div>' + mandati.slice(0, 12).map(m =>
-        '<div class="aig-mandato"><div><b>' + esc(m.nome) + '</b> <span class="text-muted text-sm">' + quando(m.at) + '</span><div class="aig-mandato-testo">' + esc(m.testo) + '</div></div>' +
+        '<div class="aig-mandato"><div><b>' + esc(m.nome) + '</b> <span class="text-muted text-sm">' + quando(m.at) + '</span><div class="aig-mandato-testo">' + esc([m.testo, m.immagine ? '(con un\'immagine)' : ''].filter(Boolean).join(' ')) + '</div></div>' +
         '<button type="button" class="btn btn-ghost btn-sm" data-ritira="' + esc(m.slug + '/' + m.id) + '">Ritira</button></div>').join('') + '</div>' : '');
+    const scelta = corpo.querySelector('#aig-img'), vista = corpo.querySelector('#aig-vista');
+    const vedi = () => { const x = trova(scelta.value); vista.hidden = !x; vista.style.display = x ? 'block' : 'none'; if (x) vista.src = src(x.img); };
+    if (scelta) { scelta.addEventListener('change', vedi); vedi(); }
     corpo.querySelectorAll('[data-ritira]').forEach(b => b.addEventListener('click', async () => {
       const [slug, id] = b.dataset.ritira.split('/');
       try { await db().ref(base() + slug + '/messaggi/' + id).remove(); } catch (e) {}
@@ -188,9 +198,14 @@ const AiGiocatori = (() => {
     piede.querySelector('#aig-ok').addEventListener('click', async () => {
       const chi = scelti(corpo), testo = corpo.querySelector('#aig-testo').value.trim();
       if (!chi.length) { Toast.show('Scegli a chi mandarlo', 'warning'); return; }
-      if (!testo) { corpo.querySelector('#aig-testo').focus(); return; }
-      try { await Promise.all(chi.map(slug => db().ref(base() + slug + '/messaggi').push({ testo, at: Date.now() }))); }
-      catch (e) { Toast.show('Non sono riuscito a mandarlo: controlla la connessione', 'error'); return; }
+      const x = scelta && trova(scelta.value), ok = piede.querySelector('#aig-ok');
+      if (!testo && !x) { corpo.querySelector('#aig-testo').focus(); Toast.show('Scrivi qualcosa o scegli un\'immagine', 'warning'); return; }
+      ok.disabled = true;
+      try {
+        const immagine = x ? await Condividi.linkImmagine(x.img, x.nome) : '';
+        if (x && !immagine) { ok.disabled = false; Toast.show('Questa immagine è solo sul tuo dispositivo: collega Google Drive per mandarla', 'warning', 6000); return; }
+        await Promise.all(chi.map(slug => db().ref(base() + slug + '/messaggi').push({ testo, at: Date.now(), ...(immagine ? { immagine } : {}) })));
+      } catch (e) { ok.disabled = false; Toast.show('Non sono riuscito a mandarlo: controlla la connessione', 'error'); return; }
       Modal.close('ai-giocatori');
       Toast.show('Messaggio mandato a ' + nomi(chi).join(', '), 'success');
     });

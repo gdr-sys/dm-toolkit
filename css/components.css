@@ -528,3 +528,10 @@
 .aig-ria { align-items: flex-start; padding: 6px 0; border-top: 1px solid var(--border); }
 .aig-ria input { margin-top: 3px; flex-shrink: 0; }
 @media (max-width: 560px) { .aig-monete { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Ai giocatori: i pulsanti in fondo restano sempre visibili, il contenuto scorre */
+#modal-ai-giocatori .modal { display: flex; flex-direction: column; overflow: hidden !important; padding-bottom: 0 !important; }
+#modal-ai-giocatori .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+#modal-ai-giocatori :is(.modal-header, .modal-footer) { flex: none; position: static; }
+#modal-ai-giocatori .modal-footer { border-top: 0; background: var(--bg-card); }
+#modal-ai-giocatori .modal-footer .btn { min-height: 44px; }

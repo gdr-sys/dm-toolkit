@@ -125,16 +125,30 @@ const Musica = (() => {
 
   // Lettore sempre a portata di mano: parte dalle scene pronte e continua mentre si cambia pagina.
   // Su iPad il video parte solo toccandolo, per questo resta visibile.
-  const lettore = (t) => {
+  // coppia = {atmosfera, lotta}: se la scena ha due musiche, un pulsante passa dall'una all'altra.
+  const _scambio = (b, t, coppia) => {
+    b.querySelector('[data-lm="cambia"]')?.remove();
+    const { atmosfera, lotta } = coppia || {};
+    b.classList.toggle('con-cambio', !!(atmosfera && lotta && atmosfera.id !== lotta.id && _youtube(atmosfera.url) && _youtube(lotta.url)));
+    if (!b.classList.contains('con-cambio')) return;
+    const inLotta = t.id === lotta.id, c = document.createElement('button');
+    c.type = 'button'; c.className = 'btn btn-secondary'; c.dataset.lm = 'cambia'; c.textContent = inLotta ? 'Atmosfera' : 'Battaglia';
+    c.setAttribute('aria-label', inLotta ? 'Atmosfera: torna a ' + atmosfera.nome : 'Battaglia: passa a ' + lotta.nome);
+    c.onclick = () => lettore(inLotta ? atmosfera : lotta, coppia);
+    b.querySelector('.lm-testa strong').after(c);
+  };
+  const lettore = (t, coppia) => {
     let b = document.getElementById('lettore-musica');
     if (!t) { b?.remove(); return; }
     const src = _youtube(t.url); if (!src) return;
-    if (b && b.dataset.brano === t.id) return;
+    if (b && b.dataset.brano === t.id) { _scambio(b, t, coppia); return; }
+    const largo = b && !b.classList.contains('ridotto');
     b?.remove();
-    b = document.createElement('div'); b.id = 'lettore-musica'; b.className = 'ridotto'; b.dataset.brano = t.id; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Musica');
-    b.innerHTML = '<div class="lm-testa"><strong>' + _esc(t.nome) + '</strong><button type="button" class="btn btn-ghost" data-lm="riduci">Ingrandisci</button><button type="button" class="btn btn-ghost" data-lm="chiudi">Ferma</button></div>' +
+    b = document.createElement('div'); b.id = 'lettore-musica'; b.className = largo ? '' : 'ridotto'; b.dataset.brano = t.id; b.setAttribute('role', 'region'); b.setAttribute('aria-label', 'Musica');
+    b.innerHTML = '<div class="lm-testa"><strong>' + _esc(t.nome) + '</strong><button type="button" class="btn btn-ghost" data-lm="riduci">' + (largo ? 'Riduci' : 'Ingrandisci') + '</button><button type="button" class="btn btn-ghost" data-lm="chiudi">Ferma</button></div>' +
       '<iframe src="' + _esc(src) + '" title="' + _esc(t.nome) + '" allow="autoplay; encrypted-media"></iframe>';
-    b.addEventListener('click', (e) => { const a = e.target.closest('[data-lm]'); if (!a) return; if (a.dataset.lm === 'chiudi') { b.remove(); return; } a.textContent = b.classList.toggle('ridotto') ? 'Ingrandisci' : 'Riduci'; });
+    b.addEventListener('click', (e) => { const a = e.target.closest('[data-lm]'); if (!a || a.dataset.lm === 'cambia') return; if (a.dataset.lm === 'chiudi') { b.remove(); return; } a.textContent = b.classList.toggle('ridotto') ? 'Ingrandisci' : 'Riduci'; });
+    _scambio(b, t, coppia);
     document.body.appendChild(b);
     clearInterval(_giro); _giro = setInterval(_posa, 300); _posa();
   };

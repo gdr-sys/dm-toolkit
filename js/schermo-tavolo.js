@@ -129,6 +129,8 @@ const SchermoTavolo = (() => {
     Toast.show(imp().attivo || _finestra && !_finestra.closed ? 'Sullo schermo del tavolo: ' + v.nome : 'Pronta. Ora collega lo schermo', 'success');
     if (!imp().attivo && !(_finestra && !_finestra.closed)) apri('collega');
   };
+  // Un'immagine per uno o due giocatori: va nel loro Pocket Hero, non sullo schermo
+  const soloAdAlcuni = () => { const s = imp().scena; AiGiocatori.apri('messaggio', { immagine: s && s.tipo === 'voce' ? s.gruppo + '|' + s.id : '' }); };
   const oscura = () => _salva({ buio: !imp().buio });
   const togli = () => _salva({ scena: null, buio: false });
 
@@ -205,7 +207,7 @@ const SchermoTavolo = (() => {
       '<button type="button" class="btn ' + (s.buio ? 'st-attiva' : 'btn-secondary') + '" onclick="SchermoTavolo.oscura()">' + (s.buio ? 'Riaccendi' : 'Oscura') + '</button>' + (s.scena ? '<button type="button" class="btn btn-ghost" onclick="SchermoTavolo.togli()">Togli</button>' : '') + '</div>' +
       '<p id="st-esito" class="st-esito" role="status" hidden></p><div class="st-schede" role="tablist">' + scheda('mostra', 'Mostra') + scheda('orologi', 'Orologi') + scheda('collega', 'Collega lo schermo') + '</div>';
     if (_scheda === 'mostra') h += '<div class="st-strumenti"><input id="st-cerca" class="form-input" autocomplete="off" placeholder="Cerca un\'immagine" aria-label="Cerca un\'immagine" value="' + esc(_cerca) + '" oninput="SchermoTavolo._cercaVoce(this.value)">' +
-      '<label class="btn btn-secondary" style="cursor:pointer;">Dal dispositivo<input type="file" accept="image/*" hidden onchange="SchermoTavolo.daFile(this)"></label></div>' +
+      '<label class="btn btn-secondary" style="cursor:pointer;">Dal dispositivo<input type="file" accept="image/*" hidden onchange="SchermoTavolo.daFile(this)"></label><button type="button" class="btn btn-ghost" onclick="SchermoTavolo.soloAdAlcuni()">Solo ad alcuni</button></div>' +
       '<label class="st-check"><input type="checkbox" ' + (_conNome ? 'checked' : '') + ' onchange="SchermoTavolo.nomeSiNo(this.checked)"> Scrivi anche il nome sotto l\'immagine</label>' +
       '<div id="st-elenco">' + _elenco() + '</div>' +
       '<details class="st-testo"><summary>Mostra un testo</summary><input id="st-titolo" class="form-input" autocomplete="off" placeholder="Titolo (facoltativo)" aria-label="Titolo"><textarea id="st-testo" class="form-input" data-no-editor rows="4" placeholder="Una lettera, un indovinello, un\'iscrizione..." aria-label="Testo da mostrare"></textarea><button type="button" class="btn btn-primary" onclick="SchermoTavolo.mandaTesto()">Mostra</button></details>';
@@ -417,5 +419,5 @@ const SchermoTavolo = (() => {
     document.addEventListener('campagna-cambiata', () => { _fileLocale = ''; _conNome = false; setTimeout(inviaQui, 50); });
   }
 
-  return { apri, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
+  return { apri, soloAdAlcuni, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
 })();

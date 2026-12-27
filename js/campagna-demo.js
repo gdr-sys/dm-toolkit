@@ -75,11 +75,12 @@ const CampagnaDemo = (() => {
             { id: 'b_demo16', t: 'nota', testo: '<p>Il listino «Il carro di Rocco» è pronto in Wiki, Strumenti, Negozi.</p>' },
             { id: 'b_demo17', t: 'se', se: 'chiedono di Madre Cinerea', testo: '<p>Smette di fischiettare. L\'ha vista parlare con un mercante di Corvara che compra vino a metà prezzo.</p>' },
           ], uscite: [{ se: 'si fanno lasciare alla cripta', verso: 'sc_demo2' }] },
-        { id: 'sc_demo2', titolo: 'Le impronte nella cripta', tipo: 'esplorazione', principale: true, luogoId: cripta, pngIds: [orsino], mostra: ['luoghi|' + cripta], brano: 'tr_demo9', scontro: 'salvato|cs_demo1', note: '',
+        { id: 'sc_demo2', titolo: 'Le impronte nella cripta', tipo: 'esplorazione', principale: true, luogoId: cripta, pngIds: [orsino], mostra: ['luoghi|' + cripta], brano: 'tr_demo9', branoLotta: 'tr_demo4', scontro: 'salvato|cs_demo1', note: '',
           copione: [
             { id: 'b_demo5', t: 'leggi', testo: '<p>Le pareti sono calde al tatto. In fondo alla scala, tre anelli di ferro grandi come ruote pendono dal soffitto. Il primo è spezzato, e sul pavimento sotto di esso la polvere è stata calpestata da poco.</p>' },
             { id: 'b_demo6', t: 'prova', abilita: 'Percezione', cd: '14', per: 'Notare le impronte nella polvere', si: '<p>Sono zoccoli, non stivali. Entrano ed escono molte volte.</p>', no: '<p>Un rumore di pietra, alle loro spalle: qualcuno li sta seguendo.</p>' },
             { id: 'b_demo7', t: 'dialogo', pngId: orsino, testo: '<p>«Non toccate gli altri due. Se cadono, cado anch\'io.»</p>' },
+            { id: 'b_demo18', t: 'segreto', per: 'Ilaria', img: cinerea ? 'png|' + cinerea : '', testo: '<p>Per un attimo la cripta sparisce. Davanti a te c\'è una donna con una chiave di bronzo. Ti guarda come se ti conoscesse, poi mette un dito sulle labbra.</p>' },
             { id: 'b_demo8', t: 'nota', testo: '<p>Orsino lo dice alla lettera: è legato al sigillo.</p>' },
           ], uscite: [{ se: 'seguono le impronte fino al cratere', verso: 'sc_demo3' }, { se: 'toccano il secondo anello', verso: 'sc_demo3' }] },
         { id: 'sc_demo3', titolo: 'Madre Cinerea offre un patto', tipo: 'cliffhanger', luogoId: ardegna, pngIds: [cinerea], mostra: ['png|' + cinerea], brano: 'tr_demo8', note: '',
@@ -106,7 +107,7 @@ const CampagnaDemo = (() => {
       // ...e le novita', una volta sola: quello che ha gia' non si tocca
       if (!esistente.demoNovita) {
         const ora = Date.now(), nov = novita(ora), id = (k, n) => (esistente[k] || []).find((x) => (x.nome || x.name) === n)?.id;
-        agg.demoNovita = 1;
+        agg.demoNovita = 2;
         const unisci = (k) => { agg[k] = [...(esistente[k] || []), ...nov[k].filter((x) => !(esistente[k] || []).some((y) => y.id === x.id))]; };
         ['homebrew', 'combatSessions', 'negozi'].forEach(unisci);
         const luoghi = agg.locations || esistente.locations || [], corv = id('locations', 'Corvara');
@@ -119,6 +120,13 @@ const CampagnaDemo = (() => {
         // Solo se la terza sessione non c'e' o e' rimasta com'era
         if (!tre && !sess.some((x) => x.numero === 3)) agg.sessioni_log = [...sess, nuova];
         else if (tre && tre.stato === 'pianificata' && tre.aggiornatoAt === tre.creatoAt) agg.sessioni_log = sess.map((x) => x.id === 'sess_demo3' ? { ...nuova, data: x.data } : x);
+      }
+      // Chi aveva gia' la scena della cripta: musica di battaglia e messaggio segreto, senza toccare il resto
+      else if (esistente.demoNovita === 1) {
+        agg.demoNovita = 2;
+        const cin = (esistente.npcs || []).find((x) => (x.nome || x.name) === 'Madre Cinerea')?.id || '';
+        const mod = sessioneTre({ cinerea: cin }, 0).beats.find((b) => b.id === 'sc_demo2'), segreto = mod.copione.find((x) => x.t === 'segreto');
+        agg.sessioni_log = (esistente.sessioni_log || []).map((x) => x.id !== 'sess_demo3' ? x : { ...x, beats: (x.beats || []).map((b) => b.id !== 'sc_demo2' ? b : { ...b, branoLotta: b.branoLotta || mod.branoLotta, copione: [...(b.copione || []), segreto] }) });
       }
       if (Object.keys(agg).length) Storage.updateCampaign(esistente.id, agg);
       App.openCampaign(esistente.id); return;
@@ -201,7 +209,7 @@ const CampagnaDemo = (() => {
     const mesi = ['Gelo', 'Brina', 'Germoglio', 'Fioritura', 'Messe', 'Sole Alto', 'Calura', 'Vendemmia', 'Mosto', 'Nebbia', 'Brace', 'Lunga Notte'].map(n => ({ nome: n, giorni: 30, it: '' }));
     const ora = Date.now(), nov = novita(ora);
     App.saveActiveCampaign({
-      demoNovita: 1, homebrew: nov.homebrew, combatSessions: nov.combatSessions, negozi: nov.negozi, stileImmagini: 'olio',
+      demoNovita: 2, homebrew: nov.homebrew, combatSessions: nov.combatSessions, negozi: nov.negozi, stileImmagini: 'olio',
       locations: App.getActiveCampaign().locations.map((l) => l.id === corvara ? { ...l, negozi: [nov.bottega] } : l),
       calendario: { tipo: 'custom', nome: 'Calendario di Valmora', mesi, giorni_settimana: ['Primo', 'Secondo', 'Terzo', 'Quarto', 'Quinto', 'Sesto', 'Riposo'], anno_base: 1, prefisso_anno: 'Anno', festivita: [], anno: 742, mese: 8, giorno: 14, ora: 18, minuti: 0 },
       calendarioEventi: [
