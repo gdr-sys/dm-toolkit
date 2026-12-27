@@ -286,3 +286,13 @@ main > .famiglia { min-height: 0; padding-top: 0; background: none; }
 @media (max-width: 899px) { .app-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } .app-carta, .app-carta--larga { grid-column: span 1; } .app-carta:last-child { grid-column: span 2; } }
 @media (max-width: 599px) { .app-griglia { gap: 12px; } .app-carta__img { height: 132px; } .app-carta__testo { padding: 14px 14px 18px; } .app-carta strong { font-size: 1.25rem; } .app-carta__testo > span { font-size: .95rem; line-height: 1.45; } .nav__largo { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .app-carta__img img { transition: none; } .app-carta:hover .app-carta__img img { transform: none; } }
+/* Schede piu' compatte: logo a lato del testo, tutte e cinque quasi in una schermata */
+.app-griglia { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; max-width: 1040px; }
+.app-carta, .app-carta--larga, .app-carta:last-child { grid-column: span 1; flex-direction: row; align-items: stretch; }
+.app-carta__img { flex: none; width: 132px; height: auto; min-height: 132px; align-items: center; }
+.app-carta__img img { width: 132px; height: 132px; }
+.app-carta__testo { justify-content: center; gap: 4px; padding: 16px 20px; }
+.app-carta strong { font-size: 1.4rem; }
+.app-carta__testo > span { font-size: 1rem; line-height: 1.45; }
+@media (max-width: 899px) { .app-griglia { grid-template-columns: minmax(0, 1fr); } .app-carta:last-child { grid-column: span 1; } }
+@media (max-width: 599px) { .app-griglia { gap: 10px; } .app-carta__img { width: 96px; min-height: 96px; height: auto; } .app-carta__img img { width: 96px; height: 96px; } .app-carta__testo { padding: 12px 16px; } .app-carta strong { font-size: 1.25rem; } .app-carta__testo > span { font-size: .95rem; } }
