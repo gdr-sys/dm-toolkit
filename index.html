@@ -4166,7 +4166,7 @@ const App = (() => {
     const actionsEl = document.getElementById('campaign-grid-actions');
     // Importa, backup ed esempio: azioni di servizio, raccolte nel menu "Importa e backup"
     if (actionsEl) actionsEl.innerHTML = `
-      <button type="button" role="menuitem" onclick="HomeMenu.chiudi();importCampaignFromFile()">Importa una campagna da file</button>
+      <button type="button" role="menuitem" onclick="HomeMenu.chiudi();App.importCampaignFromFile()">Importa una campagna da file</button>
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();ImportaApp.apri('nuova')">Importa da un'altra app (Obsidian, Notion, Documenti)</button>
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();BackupSystem.exportAll()">Scarica un backup di tutto</button>
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();BackupSystem.openImport()">Ripristina un backup</button>
@@ -4461,8 +4461,12 @@ const openCampaign = (id) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = '.json';
+    // Dentro la pagina: su iPad una scelta file "staccata" puo' non rispondere
+    input.style.display = 'none';
+    document.body.appendChild(input);
     input.onchange = (e) => {
       const file = e.target.files[0];
+      input.remove();
       if (!file) return;
       const reader = new FileReader();
       reader.onload = (ev) => {
@@ -4538,6 +4542,7 @@ const openCampaign = (id) => {
     saveActiveCampaign,
     renderHomePage,
     openCampaign,
+    importCampaignFromFile,
     editCampaign,
     confirmDeleteCampaign,
     saveRecap,
