@@ -10,11 +10,11 @@ const ImmagineHB = (() => {
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
   let _ora = '';
 
-  const rimpicciolisci = async (blob) => {
+  const rimpicciolisci = async (blob, lato = 1024) => {
     const url = URL.createObjectURL(blob);
     try {
       const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => no(new Error('immagine non leggibile')); x.src = url; });
-      const w = im.naturalWidth || 800, h = im.naturalHeight || 800, k = Math.min(1, 1024 / Math.max(w, h));
+      const w = im.naturalWidth || 800, h = im.naturalHeight || 800, k = Math.min(1, lato / Math.max(w, h));
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
       c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);

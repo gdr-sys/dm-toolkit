@@ -151,5 +151,5 @@ const Condividi = (() => {
     return x && x.pg && x.pg.length ? 'Mostrato a ' + x.pg.length : 'Mostra ai giocatori';
   };
 
-  return { apri, etichetta };
+  return { apri, etichetta, linkImmagine };
 })();
