@@ -2,9 +2,8 @@
 /* ============================================================
    VISTA-GIOCATORI.JS — Pagina di sola lettura per i giocatori,
    aperta da un link, con SOLO cio' che il DM sceglie di mostrare:
-   riassunti delle sessioni, "Previously On…", ordine di iniziativa
-   dello scontro in corso (in diretta), luoghi, PNG, documenti della
-   Wiki e mappe.
+   riassunti delle sessioni, "Previously On…", luoghi, PNG, documenti
+   della Wiki e mappe.
 
    Sicurezza: non si condivide mai la campagna. Si pubblica una COPIA
    separata e ridotta (solo testo e link a immagini) sotto un codice
@@ -23,7 +22,7 @@ const VistaGiocatori = (() => {
   const _esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const _nome = (x) => (x?.nome || x?.name || x?.titolo || '').trim();
   const _camp = () => (typeof App !== 'undefined' ? App.getActiveCampaign() : null);
-  const _impost = () => ({ attiva: false, riassunti: true, previously: true, iniziativa: true, luoghi: [], png: [], lore: [], mappe: [], ...(_camp()?.vistaGiocatori || {}) });
+  const _impost = () => ({ attiva: false, riassunti: true, previously: true, luoghi: [], png: [], lore: [], mappe: [], ...(_camp()?.vistaGiocatori || {}) });
   const _salvaImpost = (patch) => App.saveActiveCampaign({ vistaGiocatori: { ..._impost(), ...patch } });
   const _link = (id) => location.origin + location.pathname + '?giocatori=' + id;
   const _immagine = (u) => (typeof u === 'string' && /^https?:\/\//.test(u)) ? (typeof DriveBackup !== 'undefined' ? DriveBackup.toEmbeddableUrl(u) : u) : '';
@@ -51,13 +50,6 @@ const VistaGiocatori = (() => {
       snap.sessioni = (c.sessioni_log || []).filter(x => x.stato === 'giocata' && x.recap)
         .sort((a, b) => (b.numero || 0) - (a.numero || 0)).slice(0, 10)
         .map(x => ({ numero: x.numero, titolo: x.titolo || '', data: x.data || '', recap: Testo.semplice(x.recap).slice(0, 3000) }));
-    }
-    if (s.iniziativa && c.activeCombat?.combatants?.length) {
-      // Stesso ordine e stesso turno del tracker del DM (prima a parita' d'iniziativa potevano non coincidere)
-      const S = typeof Sessione !== 'undefined' && Sessione.ordinaCombattenti ? Sessione : null;
-      const ord = S ? S.ordinaCombattenti(c.activeCombat.combatants)
-        : [...c.activeCombat.combatants].sort((a, b) => (b.iniziativa ?? 0) - (a.iniziativa ?? 0) || (a.tipo === 'pg' ? -1 : 1));
-      snap.iniziativa = { round: c.activeCombat.round || 1, turno: S ? S.indiceTurno(c.activeCombat, ord) : (c.activeCombat.turno || 0), ordine: ord.map(x => ({ nome: x.nome || x.name || '?', pg: x.tipo === 'pg', ko: (x.hp ?? 1) <= 0 })) };
     }
     const luoghi = (c.locations || []).filter(l => s.luoghi.includes(l.id));
     snap.luoghi = luoghi.map(l => ({ nome: _nome(l), tipo: l.tipo || '', descrizione: Testo.semplice(l.atmosfera || l.description || '').slice(0, 2000), immagine: _immagine(l.immagine) }));
@@ -108,9 +100,9 @@ const VistaGiocatori = (() => {
     }
     card.innerHTML = '<div class="card-header"><h2 class="card-title">Vista giocatori</h2><button type="button" class="btn btn-ghost btn-sm" onclick="VistaGiocatori.apri()">' + (s.attiva ? 'Gestisci' : 'Attiva') + '</button></div>' +
       (s.attiva
-        ? '<div style="font-size:0.82rem;color:var(--text-secondary);line-height:1.5;">I giocatori vedono ' + [s.riassunti && 'i riassunti', s.iniziativa && 'l\'iniziativa', s.luoghi.length && s.luoghi.length + ' luoghi', s.png.length && s.png.length + ' PNG', s.lore.length && s.lore.length + ' documenti', s.mappe.length && s.mappe.length + ' mappe'].filter(Boolean).join(', ') + '.</div>' +
+        ? '<div style="font-size:0.82rem;color:var(--text-secondary);line-height:1.5;">I giocatori vedono ' + [s.riassunti && 'i riassunti', s.luoghi.length && s.luoghi.length + ' luoghi', s.png.length && s.png.length + ' PNG', s.lore.length && s.lore.length + ' documenti', s.mappe.length && s.mappe.length + ' mappe'].filter(Boolean).join(', ') + '.</div>' +
           '<button type="button" class="btn btn-secondary btn-sm" style="margin-top:8px;" onclick="VistaGiocatori.copiaLink()">Copia il link per i giocatori</button>'
-        : '<div style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;">Un link da mandare ai giocatori con solo ciò che decidi tu: riassunti, iniziativa, luoghi, PNG, documenti, mappe.</div>');
+        : '<div style="font-size:0.82rem;color:var(--text-muted);line-height:1.5;">Un link da mandare ai giocatori con solo ciò che decidi tu: riassunti, luoghi, PNG, documenti, mappe.</div>');
   };
 
   const _assicuraModale = () => {
@@ -142,7 +134,7 @@ const VistaGiocatori = (() => {
       '<label style="display:flex;align-items:center;gap:8px;font-size:0.92rem;font-weight:600;cursor:pointer;"><input type="checkbox" id="vg-attiva"' + (s.attiva ? ' checked' : '') + '> Condividi con i giocatori</label>' +
       '<div style="font-size:0.8rem;color:var(--text-muted);line-height:1.5;margin:4px 0 10px;">I giocatori aprono un link e vedono solo quello che scegli qui, aggiornato da solo. Non vedono mai la campagna: segreti, motivazioni dei PNG e punti ferita dei mostri restano esclusi in ogni caso.</div>' +
       (s.id && s.attiva ? '<div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;"><input type="text" class="form-input" readonly value="' + _esc(_link(s.id)) + '" style="font-size:0.8rem;" onclick="this.select()"><button type="button" class="btn btn-secondary btn-sm" onclick="VistaGiocatori.copiaLink()">Copia</button></div>' : '') +
-      '<div style="display:flex;flex-direction:column;gap:6px;">' + opz('previously', 'Il riassunto per il gruppo più recente') + opz('riassunti', 'I riassunti delle sessioni giocate') + opz('iniziativa', 'L\'ordine di iniziativa durante gli scontri (in diretta)') + '</div>' +
+      '<div style="display:flex;flex-direction:column;gap:6px;">' + opz('previously', 'Il riassunto per il gruppo più recente') + opz('riassunti', 'I riassunti delle sessioni giocate') + '</div>' +
       _lista('Luoghi', 'luoghi', (c.locations || []).filter(_nome)) +
       _lista('PNG — nome, ruolo, aspetto e ritratto', 'png', (c.npcs || []).filter(_nome)) +
       _lista('Documenti della Wiki (handout) — i riquadri "Segreto DM" vengono tolti', 'lore', (c.wiki?.lore || []).filter(n => n.titolo)) +
@@ -193,10 +185,6 @@ const VistaGiocatori = (() => {
 
   const _paginaHTML = (d) => {
     if (!d || d.chiusa) return '<div style="max-width:640px;margin:15vh auto;text-align:center;padding:20px;color:var(--text-secondary);font-family:var(--font-body);">Il master non sta condividendo nulla in questo momento.</div>';
-    const ini = (d.iniziativa && (d.iniziativa.ordine || []).length) ? '<div style="display:flex;flex-direction:column;gap:6px;">' +
-      '<div style="font-size:0.8rem;color:var(--text-muted);">Round ' + d.iniziativa.round + '</div>' +
-      (d.iniziativa.ordine || []).map((x, i) => '<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:var(--radius-sm);border:1px solid ' + (i === d.iniziativa.turno ? 'var(--accent-secondary)' : 'var(--border)') + ';background:' + (i === d.iniziativa.turno ? 'var(--bg-secondary)' : 'transparent') + ';' + (x.ko ? 'opacity:0.45;text-decoration:line-through;' : '') + '">' +
-        '<span style="width:22px;color:var(--text-muted);font-family:var(--font-mono);">' + (i + 1) + '</span><span style="flex:1;' + (x.pg ? 'font-weight:600;' : '') + '">' + _esc(x.nome) + '</span>' + (i === d.iniziativa.turno ? '<span style="font-size:0.75rem;color:var(--accent-secondary-text);">Di turno</span>' : '') + '</div>').join('') + '</div>' : '';
     const card = (img, titolo, sotto, testo) => '<div style="display:flex;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-card);">' +
       (img ? '<img src="' + _esc(img) + '" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:var(--radius-sm);flex-shrink:0;" onerror="this.remove()">' : '') +
       '<div style="min-width:0;"><div style="font-family:var(--font-display);font-size:0.98rem;">' + _esc(titolo) + '</div>' + (sotto ? '<div style="font-size:0.78rem;color:var(--text-muted);">' + _esc(sotto) + '</div>' : '') +
@@ -205,7 +193,6 @@ const VistaGiocatori = (() => {
     return '<div style="max-width:960px;margin:0 auto;padding:20px 16px 60px;font-family:var(--font-body);">' +
       '<div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);">Per i giocatori</div>' +
       '<h1 style="font-family:var(--font-display);font-size:1.6rem;margin:2px 0 0;">' + _esc(d.nome) + '</h1>' +
-      _sezione('Iniziativa', ini) +
       _sezione('Nella sessione precedente', d.previously ? '<div style="white-space:pre-line;line-height:1.65;font-size:0.95rem;">' + _esc(d.previously) + '</div>' : '') +
       _sezione('Diario delle sessioni', (d.sessioni || []).map(x => '<details style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:6px;background:var(--bg-card);"><summary style="cursor:pointer;font-family:var(--font-display);">Sessione ' + x.numero + (x.titolo ? ' — ' + _esc(x.titolo) : '') + '</summary><div style="white-space:pre-line;line-height:1.6;margin-top:6px;font-size:0.9rem;">' + _esc(x.recap) + '</div></details>').join('')) +
       _sezione('Luoghi', (d.luoghi || []).length ? griglia(d.luoghi.map(l => card(l.immagine, l.nome, l.tipo, l.descrizione)).join('')) : '') +
@@ -253,7 +240,7 @@ const VistaGiocatori = (() => {
     if (typeof App === 'undefined' || App._vistaGiocatoriHooked) return;
     const nav = App.navigateTo;
     App.navigateTo = function (pageId) { nav.apply(App, arguments); if (pageId === 'campagna') setTimeout(renderDashboard, 190); };
-    // Ogni salvataggio della campagna (es. un turno di combattimento) aggiorna la copia pubblica
+    // Ogni salvataggio della campagna aggiorna la copia pubblica
     const salva = App.saveActiveCampaign;
     App.saveActiveCampaign = function () {
       const r = salva.apply(App, arguments);

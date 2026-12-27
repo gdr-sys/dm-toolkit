@@ -4167,6 +4167,7 @@ const App = (() => {
     // Importa, backup ed esempio: azioni di servizio, raccolte nel menu "Importa e backup"
     if (actionsEl) actionsEl.innerHTML = `
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();importCampaignFromFile()">Importa una campagna da file</button>
+      <button type="button" role="menuitem" onclick="HomeMenu.chiudi();ImportaApp.apri('nuova')">Importa da un'altra app (Obsidian, Notion, Documenti)</button>
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();BackupSystem.exportAll()">Scarica un backup di tutto</button>
       <button type="button" role="menuitem" onclick="HomeMenu.chiudi();BackupSystem.openImport()">Ripristina un backup</button>
       ${activeCampaign ? '<button type="button" role="menuitem" onclick="HomeMenu.chiudi();ExportMarkdown.exportAll()">Esporta la Wiki in Markdown (Obsidian)</button>' : ''}
@@ -4194,7 +4195,8 @@ const App = (() => {
           <button class="btn btn-primary" onclick="openNewCampaignModal()" style="font-size:0.95rem;padding:10px 24px;">
             + Nuova Campagna
           </button>
-          ${typeof CampagnaDemo !== 'undefined' ? `<div style="margin-top:12px;">
+          <div style="margin-top:12px;"><button class="btn btn-ghost" onclick="ImportaApp.apri('nuova')" style="font-size:0.88rem;">Hai già le note altrove? Importale</button></div>
+          ${typeof CampagnaDemo !== 'undefined' ? `<div style="margin-top:4px;">
             <button class="btn btn-ghost" onclick="CampagnaDemo.crea()" style="font-size:0.88rem;">Prova con una campagna di esempio</button>
             <div style="font-size:0.76rem;color:var(--text-muted);margin-top:4px;">Già piena di PNG, luoghi, sessioni e tabelle, per vedere cosa sa fare l'app. Puoi eliminarla quando vuoi.</div>
             <div style="font-size:0.74rem;color:var(--text-muted);margin-top:14px;max-width:420px;margin-left:auto;margin-right:auto;line-height:1.5;">Le campagne restano in questo browser: se cancelli i dati del sito si perdono. Per averne una copia collega Google Drive o esporta un file dalle Impostazioni.</div>
@@ -16409,6 +16411,36 @@ const DriveBackup = (() => {
     });
   };
 
+  // "Importa da un'altra app": si scelgono i documenti nel selettore di Google, che da' all'app il
+  // permesso di leggere solo quelli. I Google Documenti si scaricano in formato Word.
+  const scegliDocumenti = async () => {
+    await _caricaPicker();
+    const GDOC = 'application/vnd.google-apps.document', DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const scelti = await new Promise((resolve) => {
+      const p = google.picker;
+      const vista = new p.DocsView(p.ViewId.DOCS).setIncludeFolders(true).setMode(p.DocsViewMode.LIST)
+        .setMimeTypes([GDOC, DOCX, 'text/markdown', 'text/x-markdown', 'text/plain', 'text/html', 'application/zip', 'application/x-zip-compressed'].join(','));
+      new p.PickerBuilder().addView(vista).enableFeature(p.Feature.MULTISELECT_ENABLED)
+        .setOAuthToken(GDrive.token).setDeveloperKey(PICKER_API_KEY).setAppId(GDrive.numeroProgetto)
+        .setLocale('it').setTitle('Scegli i documenti della campagna')
+        .setCallback((d) => {
+          if (d[p.Response.ACTION] === p.Action.PICKED) resolve(d[p.Response.DOCUMENTS] || []);
+          else if (d[p.Response.ACTION] === p.Action.CANCEL) resolve([]);
+        }).build().setVisible(true);
+    });
+    return scelti.map((d) => {
+      const doc = d.mimeType === GDOC;
+      return {
+        path: String(d.name || 'Documento').replace(/\//g, '-') + (doc ? '.docx' : ''),
+        blob: async () => {
+          const res = await _driveFetch('drive/v3/files/' + encodeURIComponent(d.id) + (doc ? '/export?mimeType=' + encodeURIComponent(DOCX) : '?alt=media'));
+          if (!res.ok) throw new Error('Google Drive non lo ha lasciato scaricare (' + res.status + ')');
+          return res.blob();
+        },
+      };
+    });
+  };
+
   // Scarica un file condiviso da un altro DM, chiedendo la conferma a Google solo se serve.
   // Restituisce null se la conferma non arriva: il motivo viene mostrato qui.
   const scaricaCondiviso = async (fileId) => {
@@ -16796,7 +16828,7 @@ const DriveBackup = (() => {
     init, connect, connectFromWelcome, dismissWelcome, backupNow, disconnect, showWelcomeIfNeeded, _updateUI,
     listBackups, openRestoreModal, restoreBackup,
     isConnected, ready, syncToDrive, downloadFromDrive, deleteFromDrive, _aggiornaStato, uploadImage, replaceImagesWithDriveLinks, toEmbeddableUrl,
-    generateInvite, acceptInvite, adottaFileSync, scaricaCondiviso,
+    generateInvite, acceptInvite, adottaFileSync, scaricaCondiviso, scegliDocumenti,
     // Scarica un'immagine di Drive condivisa con "chiunque abbia il link" (anche non caricata
     // dall'app): la usa lo Scrittoio per i ritratti delle taglie. Restituisce un Blob o null.
     immaginePubblica: async (fileId) => {
@@ -16977,7 +17009,7 @@ const WikiSections = (() => {
           categoria:n.categoria||'Generale', periodo:n.periodo||'',
           collegati:n.collegati||'', rilevanza:n.rilevanza||'Media', fonti:n.fonti||'',
           // Il testo della nota (scritto anche dalla Wiki classica) si legge e si modifica nelle Note libere della scheda
-          contenuto:n.contenuto||'', note:n.contenuto||'', tags:n.tags||[], _source:'wiki',
+          contenuto:n.contenuto||'', note:n.contenuto||'', immagine:n.immagine||'', tags:n.tags||[], _source:'wiki',
         }));
       },
       saveItem: (camp, item) => {
@@ -16986,7 +17018,7 @@ const WikiSections = (() => {
         const idx = wiki.lore.findIndex(n => n.id === item.id);
         const d = { id:item.id, titolo:item.nome, categoria:item.categoria, periodo:item.periodo,
           collegati:item.collegati, rilevanza:item.rilevanza, fonti:item.fonti,
-          contenuto:(item.note !== undefined ? item.note : item.contenuto)||'', tags:item.tags||[], aggiornatoAt:Date.now() };
+          contenuto:(item.note !== undefined ? item.note : item.contenuto)||'', immagine:item.immagine||'', tags:item.tags||[], aggiornatoAt:Date.now() };
         // Un documento dello Scrittoio porta con se' i suoi testi, per poterlo riaprire e modificare
         const sc = item.scrittoio || (idx>=0 && wiki.lore[idx].scrittoio);
         if (sc) d.scrittoio = sc;
@@ -17587,7 +17619,7 @@ const WikiSections = (() => {
           '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>' +
           '</button>' +
           '</div>' : '') +
-      (isEdit && (type === 'png' || type === 'luoghi' || type === 'fazioni' || type === 'pg') ?
+      (isEdit && (type === 'png' || type === 'luoghi' || type === 'fazioni' || type === 'pg' || type === 'lore') ?
         '<div class="form-group" style="margin-bottom:16px;">' +
         '<label class="form-label">Immagine</label>' +
         '<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">' +
@@ -23397,6 +23429,8 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/negozi-luogo.js"></script>
 <script src="js/schermo-acceso.js"></script>
 <script src="js/wiki-import.js"></script>
+<script src="js/importa-lettori.js"></script>
+<script src="js/importa-app.js"></script>
 <script src="js/wiki-trash-ui.js"></script>
 <script src="js/quick-view.js"></script>
 <script src="js/mappa.js"></script>

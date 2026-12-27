@@ -199,6 +199,7 @@ I generatori sono scritti apposta per il toolkit e funzionano senza servizi este
 - **Nelle note** mette il risultato nelle Note di sessione.
 - L'anteprima mostra gli intervalli e avvisa di numeri scoperti, doppi o tabelle richiamate che non esistono.
 - **Import da CSV** (anche da Excel, Google Fogli e Numbers), sempre rivisto prima di salvare, con la guida **Come fare il file** e un file d'esempio da scaricare.
+- **Import da un'altra app** — note di Obsidian, Notion, Google Documenti, Word, Markdown, HTML o testo: l'app propone cosa è ogni nota (PNG, luogo, sessione, oggetto…), tu correggi e confermi. Collegamenti e copertine vengono mantenuti.
 - Ogni tabella può avere una **categoria**: compare anche nella scheda dei generatori corrispondente (per esempio gli incontri in "Viaggio & Incontri").
 - **Collegabili ai Luoghi**: "Incontri nella Foresta di Velmor" compare nella scheda della foresta, con il suo pulsante Tira.
 
@@ -253,9 +254,7 @@ Una pagina per preparare **più playlist** — Battaglia, Taverna, Esplorazione,
 
 ## Vista giocatori
 
-![Il DM sceglie cosa condividere e apre l'anteprima della pagina dei giocatori, con l'iniziativa in diretta](docs/img/demo-giocatori.gif)
-
-Un link da mandare ai giocatori, che apre una pagina di sola lettura con **solo ciò che scegli tu**: il "Previously On…", i riassunti delle sessioni, l'**ordine di iniziativa in diretta** durante gli scontri, e i luoghi, i PNG, i documenti della Wiki e le mappe che selezioni. Si aggiorna da sola mentre giochi.
+Un link da mandare ai giocatori, che apre una pagina di sola lettura con **solo ciò che scegli tu**: il "Previously On…", i riassunti delle sessioni, i luoghi, i PNG, i documenti della Wiki e le mappe che selezioni. Si aggiorna da sola mentre giochi.
 
 I giocatori non vedono mai la campagna: l'app pubblica una copia separata e ridotta sotto un codice lungo e non indovinabile, e da quella copia restano sempre esclusi i riquadri "Segreto DM", i campi segreti, motivazioni e personalità dei PNG e i punti ferita dei mostri. Serve aver fatto l'accesso (Google o anonimo).
 
