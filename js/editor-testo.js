@@ -455,6 +455,7 @@ const EditorTesto = (() => {
 
   const SEZIONE = { png: 'png', luogo: 'luoghi', fazione: 'fazioni', pg: 'pg', quest: 'quest', incontro: 'incontri', sessione: 'sessioni' };
   const apriCollegamento = (key, tipo, id, ev) => {
+    if (tipo === 'homebrew' && id && (App.getActiveCampaign()?.homebrew || []).some(h => h.id === id)) { Compendio.openHomebrew(id); return; }
     const sez = SEZIONE[tipo] || SEZIONE[String(key || '').split(':')[0]];
     if (sez && id && typeof WikiSections !== 'undefined') {
       if (ev && (ev.ctrlKey || ev.metaKey) && typeof QuickView !== 'undefined') { QuickView.open(sez, id); return; }

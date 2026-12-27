@@ -49,13 +49,24 @@ const NewsletterPopup = (() => {
     if (localStorage.getItem(STORAGE_KEY)) return;
     // Chi arriva dal sito per provare la campagna di esempio deve vederla subito: l'invito aspetta la visita dopo
     if (new URLSearchParams(location.search).has('demo')) return;
-    setTimeout(() => {
+    // L'invito aspetta che chi usa l'app si fermi: prima si apriva sopra a quello che stava toccando
+    let tocco = 0;
+    const segna = () => { tocco = Date.now(); };
+    document.addEventListener('pointerdown', segna, true);
+    document.addEventListener('keydown', segna, true);
+    const occupato = () => Date.now() - tocco < 20000 || document.querySelector('[aria-haspopup="menu"][aria-expanded="true"]') ||
+      [...document.querySelectorAll('.modal-overlay')].some((m) => getComputedStyle(m).display !== 'none');
+    const mostra = () => {
+      if (occupato()) { setTimeout(mostra, 5000); return; }
+      document.removeEventListener('pointerdown', segna, true);
+      document.removeEventListener('keydown', segna, true);
       // Segnato come visto all'apertura, non alla chiusura: cosi' il
       // popup non si ripropone qualunque sia il modo in cui viene
       // chiuso (X, "No grazie", CTA, ESC, click fuori).
       localStorage.setItem(STORAGE_KEY, '1');
       open();
-    }, DELAY_MS);
+    };
+    setTimeout(mostra, DELAY_MS);
   };
 
   // Punto d'accesso permanente in sidebar: chi chiude il popup automatico

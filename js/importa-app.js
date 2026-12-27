@@ -28,10 +28,19 @@ const ImportaApp = (() => {
     sessioni: ['Sessione', 'sessioni', 'sessione', false],
     quest:    ['Quest', 'quest', 'quest', false],
     incontri: ['Incontro', 'incontri', 'incontro', false],
-    oggetto:  ['Oggetto magico', 'lore', 'wiki', true],
-    mostro:   ['Mostro', 'lore', 'wiki', true],
+    oggetto:  ['Oggetto magico', 'magic_items', 'homebrew', true],
+    mostro:   ['Mostro', 'monsters', 'homebrew', true],
     lore:     ['Nota di lore', 'lore', 'wiki', true],
   };
+
+  // Oggetti magici e mostri non stanno nella Wiki ma fra le voci homebrew del Compendio
+  const _homebrew = (cat) => ({
+    fields: [],
+    getData: (camp) => (camp?.homebrew || []).filter((h) => h.categoria === cat),
+    newItem: () => ({ id: 'hb_', nome: '', categoria: cat }),
+    saveItem: (camp, item) => App.saveActiveCampaign({ homebrew: [...(camp.homebrew || []), item] }),
+  });
+  const _cfg = (sez) => sez === 'magic_items' || sez === 'monsters' ? _homebrew(sez) : WikiSections._getCfg(sez);
 
   let _voci = [];       // le note trovate
   let _imm = new Map(); // percorso -> funzione che da' il file
@@ -268,18 +277,7 @@ const ImportaApp = (() => {
 
   // ── Salvataggio ──
 
-  const _rimpicciolisci = async (blob) => {
-    const url = URL.createObjectURL(blob);
-    try {
-      const im = await new Promise((ok, no) => { const x = new Image(); x.onload = () => ok(x); x.onerror = () => no(new Error('immagine non leggibile')); x.src = url; });
-      const w = im.naturalWidth || 800, h = im.naturalHeight || 800, k = Math.min(1, 1024 / Math.max(w, h));
-      const c = document.createElement('canvas');
-      c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      const d = c.toDataURL('image/webp', 0.82);
-      return d.startsWith('data:image/webp') ? d : c.toDataURL('image/jpeg', 0.82);
-    } finally { URL.revokeObjectURL(url); }
-  };
+  const _rimpicciolisci = (b) => ImmagineHB.rimpicciolisci(b);
   const _trovaImm = (f, v) => {
     if (_imm.has(f)) return f;
     const cart = v.percorso.split('/').slice(0, -1);
@@ -308,7 +306,7 @@ const ImportaApp = (() => {
     let creata = null;
     try {
       const drive = typeof DriveBackup !== 'undefined' && DriveBackup.isConnected();
-      const conto = { immagini: 0, mancanti: 0, dentro: 0, link: 0 };
+      const conto = { immagini: 0, mancanti: 0, dentro: 0, una: 0, link: 0 };
 
       // Prima gli id di tutte le schede, cosi' i collegamenti puntano anche a quelle non ancora scritte
       const camp0 = nuova ? { wiki: {} } : App.getActiveCampaign();
@@ -317,7 +315,7 @@ const ImportaApp = (() => {
       const usati = new Set((camp0.sessioni_log || []).map((s) => s.numero || 0));
       const opere = scelte.map((v) => {
         const [, sez, chiave, copertina] = TIPI[v.tipo];
-        const cfg = WikiSections._getCfg(sez);
+        const cfg = _cfg(sez);
         const item = cfg.newItem();
         item.id = item.id.replace(/[^_]*$/, '') + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
         if (item._origId) item._origId = item.id;
@@ -330,7 +328,7 @@ const ImportaApp = (() => {
         return o;
       });
       indice.forEach((d, k) => { if (!d) indice.delete(k); });
-      Object.values(TIPI).forEach(([, sez, chiave]) => (WikiSections._getCfg(sez).getData(camp0) || []).forEach((x) => segna(x.nome, { link: chiave === 'wiki' ? x.nome : chiave + ':' + x.nome, tipo: chiave, id: chiave === 'wiki' ? '' : x.id })));
+      Object.values(TIPI).forEach(([, sez, chiave]) => (_cfg(sez).getData(camp0) || []).forEach((x) => segna(x.nome, { link: chiave === 'wiki' ? x.nome : chiave + ':' + x.nome, tipo: chiave, id: chiave === 'wiki' ? '' : x.id })));
 
       const pronte = new Map();
       const immagine = async (percorso, nome) => {
@@ -379,6 +377,7 @@ const ImportaApp = (() => {
             if (f.startsWith('data:image')) { p = 'dati:' + f.length + f.slice(-60); if (!_imm.has(p)) _imm.set(p, async () => (await fetch(f)).blob()); }
             else p = _trovaImm(f, v);
             if (!p) { conto.mancanti++; n.remove(); continue; }
+            if (o.chiave === 'homebrew' && item.immagine) { conto.una++; n.remove(); continue; }
             if (!drive && (!o.copertina || item.immagine)) { conto.dentro++; n.remove(); continue; }
             src = await immagine(p, item.nome);
           }
@@ -389,6 +388,8 @@ const ImportaApp = (() => {
           e.setAttribute('src', src); if (alt) e.setAttribute('alt', alt);
           n.replaceWith(e); conto.immagini++;
         }
+
+        if (o.chiave === 'homebrew') { _schedaHomebrew(o); continue; }
 
         // Le parti che hanno gia' un campo nella scheda
         const mappa = SEZIONI[o.sez === 'lore' ? '' : o.sez] || {};
@@ -418,9 +419,7 @@ const ImportaApp = (() => {
         if (o.sez === 'sessioni') item.obiettivi = testo;
         else item.note = item.contenuto = testo;
         item.tags = [...new Set([...(item.tags || []), ...v.tag.map((t) => t.toLowerCase().replace(/[\s/]+/g, '_'))])];
-        if (v.tipo === 'oggetto') item.categoria = 'Oggetto Magico';
-        else if (v.tipo === 'mostro') { item.categoria = 'Altro'; if (!item.tags.includes('mostro')) item.tags.push('mostro'); }
-        else if (o.sez === 'lore' && /\b(stori\w*|history|tram[ae]|capitol\w*)\b/.test(_nudo(v.cartella))) item.categoria = 'Storia';
+        if (o.sez === 'lore' && /\b(stori\w*|history|tram[ae]|capitol\w*)\b/.test(_nudo(v.cartella))) item.categoria = 'Storia';
       }
 
       // Un solo salvataggio: le schede scrivono in "raccolta" invece che una alla volta
@@ -441,6 +440,84 @@ const ImportaApp = (() => {
       _disegna();
       Toast.show('Importazione non riuscita: ' + (e?.message || 'errore sconosciuto') + '. Non è stato aggiunto niente.', 'error', 6000);
     } finally { _occupato = false; }
+  };
+
+  // ── Oggetti magici e mostri: testo semplice, come nella finestra Homebrew ──
+  const _semplice = (nodi) => { const d = document.createElement('div'); nodi.forEach((n) => d.append(n.cloneNode(true))); return Testo.semplice(d.innerHTML).trim(); };
+  const RARITA = [['molto raro', /molto rar|very rare/], ['non comune', /non comun|uncommon/], ['leggendario', /leggendari|legendary/], ['raro', /\brar[oae]\b/], ['comune', /\bcomun[ei]\b|\bcommon\b/]];
+  const BASI = [['Anello', /\banell|\bring\b/], ['Pozione', /\bpozion|\bpotion/], ['Pergamena', /\bpergamen|\bscroll/], ['Bacchetta', /\bbacchett|\bwand\b/], ['Bastone', /\bbaston|\bstaff\b/], ['Verga', /\bverga\b|\brod\b/], ['Scudo', /\bscudo|\bshield/], ['Armatura', /\barmatur|\bcorazz|\barmou?r\b/], ['Arma', /\barma\b|\bspad|\blama\b|\bpugnal|\bascia|\barco\b|\bmartell|\blancia|\bmazza|\bsciabol|\bsword|\bdagger|\bblade|\baxe\b|\bbow\b|\bhammer|\bspear|\bmace\b/]];
+  const TAGLIE = [['Minuscola', /^(minuscol\w*|tiny)$/], ['Piccola', /^(piccol\w*|small)$/], ['Media', /^(medi[oa]|medium)$/], ['Grande', /^(grande|large)$/], ['Enorme', /^(enorme|huge)$/], ['Mastodontica', /^(mastodontic\w*|gargantuan)$/]];
+  const RIGHE = {
+    ca: /^(?:classe armatura|armor class|ca|ac)\b[\s:]+(.+)$/i, pf: /^(?:punti ferita|hit points|pf|hp)\b[\s:]+(.+)$/i, velocita: /^(?:velocità|velocita'?|speed)[\s:]+(.+)$/i,
+    ts: /^(?:tiri salvezza|saving throws)\b[\s:]+(.+)$/i, sensi: /^(?:sensi|senses)\b[\s:]+(.+)$/i, lingue: /^(?:lingue|linguaggi|languages)\b[\s:]+(.+)$/i,
+    gs: /^(?:grado (?:di )?sfida|gs|challenge(?: rating)?|cr)\b[\s:]+(.+)$/i, immunitaDanni: /^(?:immunità (?:ai |al )?dann[oi]|damage immunities)[\s:]+(.+)$/i, immunitaCond: /^(?:immunità (?:alle )?condizioni|condition immunities)[\s:]+(.+)$/i,
+  };
+  const _schedaHomebrew = ({ v, item, corpo }) => {
+    // Prima i nomi dei collegamenti: qui il testo e' semplice
+    const extra = Object.keys(v.prop).filter((k) => String(v.prop[k]).trim()).map((k) => k + ': ' + [].concat(v.prop[k]).join(', ').replace(/\[\[|\]\]/g, ''));
+    const testa = _nudo(Object.values(v.prop).flat().join(' ') + ' ' + v.testo.slice(0, 400));
+    if (v.tipo === 'oggetto') {
+      const cr = Object.keys(v.prop).find((k) => /^(rarita|rarity)$/.test(_nudo(k)));
+      const riga = (v.testo.match(/(?:rarità|rarity)\s*:?\s*([^.;,\n]{3,24})/i) || [])[1];
+      const dove = _nudo(cr ? String(v.prop[cr]) : riga || (v.testo.match(/^[^.]{0,160}/) || [''])[0]);
+      item.rarita = (RARITA.find(([, re]) => re.test(dove)) || ['variabile'])[0];
+      item.tipo_base = (BASI.find(([, re]) => re.test(_nudo(v.nome))) || BASI.find(([, re]) => re.test(_nudo(v.campi.tipo || ''))) || ['Oggetto meraviglioso'])[0];
+      item.sintonia = /richiede (la )?sintonia|requires attunement|sintonia: (si|richiesta)/.test(testa);
+      item.sintonia_con = '';
+      item.descrizione = [_semplice([...corpo.childNodes]), ...extra].filter(Boolean).join('\n');
+      return;
+    }
+    // Mostro: numeri dalle righe, tratti e azioni dai titoli, il resto nella descrizione
+    const righe = _semplice([...corpo.childNodes]).split('\n').map((x) => x.replace(/^[^\p{L}]+/u, '').trim());
+    extra.forEach((x) => righe.push(x));
+    righe.forEach((x) => { for (const k in RIGHE) if (!item[k]) { const m = x.match(RIGHE[k]); if (m && m[1].trim().length < 160) item[k] = m[1].trim(); } });
+    if (/^[—–-]+$/.test(item.lingue || '')) item.lingue = '';
+    for (const x of righe) {
+      const m = x.match(/^(\p{L}+)\s+([^,]{3,60}),\s*(.{4,120})$/u), t = m && TAGLIE.find(([, re]) => re.test(_nudo(m[1])));
+      if (t) { item.dimensione = t[0]; item.tipo = m[2].trim(); item.allineamento = (m[3].match(/^\p{L}+(?: (?:buon[oa]|neutrale|malvagi[oa]|good|neutral|evil|allineat[oa]))?/iu) || [''])[0]; break; }
+    }
+    if (!item.tipo && v.campi.tipo) item.tipo = v.campi.tipo.replace(/\s*\(.*$/, '');
+    if (!item.allineamento && v.campi.allineamento) item.allineamento = v.campi.allineamento.replace(/\s*\(.*$/, '');
+    let stat = null;
+    corpo.querySelectorAll('table').forEach((t) => {
+      const r = [...t.querySelectorAll('tr')];
+      if (!stat && r[1] && /^(for|str)/.test(_nudo(r[0].textContent.trim())) && r[1].children.length >= 6) { stat = [...r[1].children].slice(0, 6).map((c) => parseInt(c.textContent, 10)); t.setAttribute('data-via', ''); }
+    });
+    if (!stat) {
+      const t = righe.join(' ');
+      const s = ['for(?:za)?|str(?:ength)?', 'des(?:trezza)?|dex(?:terity)?', 'cos(?:tituzione)?|con(?:stitution)?', 'int(?:elligenza|elligence)?', 'sag(?:gezza)?|wis(?:dom)?', 'car(?:isma)?|cha(?:risma)?'].map((n) => { const m = t.match(new RegExp('(?:^|[^\\p{L}])(?:' + n + ')\\s*:?\\s*(\\d{1,2})(?!\\d|d)', 'iu')); return m ? +m[1] : NaN; });
+      if (s.filter(Number.isFinite).length >= 4) stat = s;
+    }
+    if (stat && stat.some(Number.isFinite)) { stat = stat.map((n) => Number.isFinite(n) ? n : 10); item.stat1 = stat.slice(0, 3).join(' / '); item.stat2 = stat.slice(3).join(' / '); }
+    corpo.querySelectorAll('[data-via]').forEach((n) => n.remove());
+    // Una riga per voce, "Nome. Testo": e' cosi' che lo scontro ne fa azioni da toccare
+    const parti = { tratti: /^(tratti|tratti speciali|capacita|abilita speciali|traits?|special traits)$/, azioni: /^(azioni|attacchi|actions?)$/, legact: /^(azioni leggendarie|azioni bonus|reazioni|azioni di tana|legendary actions|bonus actions|reactions)$/ };
+    for (const h of [...corpo.children]) {
+      const l = _liv(h);
+      if (!l || !h.isConnected && !corpo.contains(h)) continue;
+      const nome = _nudo(h.textContent).replace(/[^\p{L}\s].*$/u, '').trim();
+      const campo = Object.keys(parti).find((k) => parti[k].test(nome));
+      if (!campo) continue;
+      const pezzi = [];
+      for (let n = h.nextSibling; n && !(_liv(n) && _liv(n) <= l); n = n.nextSibling) pezzi.push(n);
+      const voci = [];
+      pezzi.forEach((n) => {
+        if (_liv(n)) { voci.push({ nome: n.textContent.trim().replace(/[.:]$/, ''), testo: [] }); return; }
+        const t = _semplice([n]);
+        if (!t) return;
+        const u = voci[voci.length - 1];
+        if (u && u.nome) u.testo.push(t.replace(/\s*\n\s*/g, ' ')); else t.split('\n').forEach((x) => voci.push({ nome: '', testo: [x.replace(/^[-•]\s*/, '').trim()] }));
+      });
+      const testo = voci.map((x) => (x.nome ? x.nome + '. ' : '') + x.testo.join(' ')).filter((x) => x.trim()).join('\n');
+      if (!testo) continue;
+      item[campo] = [item[campo], testo].filter(Boolean).join('\n');
+      pezzi.forEach((n) => n.remove()); h.remove();
+    }
+    if (item.ca) item.classe_armatura = parseInt((item.ca.match(/\d+/) || [])[0], 10) || 10;
+    if (item.pf) item.punti_ferita = { media: parseInt((item.pf.match(/\d+/) || [])[0], 10) || 10 };
+    // Le righe gia' finite nei campi non si ripetono
+    const usate = new Set(Object.keys(RIGHE).filter((k) => item[k]).map((k) => item[k]));
+    item.descrizione = _semplice([...corpo.childNodes]).split('\n').filter((x) => ![...usate].some((u) => x.trim().endsWith(u) && Object.values(RIGHE).some((re) => re.test(x.replace(/^[^\p{L}]+/u, '').trim())))).concat(extra).join('\n').replace(/\n{3,}/g, '\n\n').trim();
   };
 
   const _titoloSessione = (o, usati) => {
@@ -617,7 +694,7 @@ const ImportaApp = (() => {
     const nomi = {};
     _voci.forEach((v) => {
       const sez = TIPI[v.tipo][1];
-      if (camp && !nomi[sez]) nomi[sez] = new Set((WikiSections._getCfg(sez).getData(camp) || []).map((x) => _n(x.nome)));
+      if (camp && !nomi[sez]) nomi[sez] = new Set((_cfg(sez).getData(camp) || []).map((x) => _n(x.nome)));
       v.presente = !!camp && sez !== 'sessioni' && nomi[sez].has(_n(v.nome));
     });
   };
@@ -670,12 +747,14 @@ const ImportaApp = (() => {
       c.dentro && (c.dentro === 1 ? 'Una immagine dentro i testi non è stata copiata' : c.dentro + ' immagini dentro i testi non sono state copiate') + ': serve Google Drive collegato.',
       c.mancanti && (c.mancanti === 1 ? 'Una immagine citata nelle note non era' : c.mancanti + ' immagini citate nelle note non erano') + ' tra i file scelti, o non si apriva.',
       per.sessioni && 'Il testo delle sessioni è nelle note di preparazione.',
-      (per.oggetto || per.mostro) && 'Oggetti magici e mostri sono nella Lore, ognuno con la sua categoria o etichetta.',
+      (per.oggetto || per.mostro) && (per.oggetto && per.mostro ? 'Oggetti magici e mostri sono' : per.oggetto ? 'Gli oggetti magici sono' : 'I mostri sono') + ' nel Compendio, nella scheda Homebrew.' + (per.mostro ? ' I mostri si possono aggiungere allo scontro da lì.' : ''),
+      c.una && 'Oggetti e mostri tengono una sola immagine: ' + (c.una === 1 ? 'una in più non è stata copiata.' : c.una + ' in più non sono state copiate.'),
     ].filter(Boolean);
-    $('ia-corpo').innerHTML = '<p class="ia-testo"><strong style="color:var(--text-primary);font-size:1.1rem;">' + (opere.length === 1 ? 'Una scheda aggiunta' : opere.length + ' schede aggiunte') + ' alla Wiki.</strong></p>' +
+    $('ia-corpo').innerHTML = '<p class="ia-testo"><strong style="color:var(--text-primary);font-size:1.1rem;">' + (opere.length === 1 ? 'Una scheda aggiunta' : opere.length + ' schede aggiunte') + ' alla campagna.</strong></p>' +
       '<ul class="ia-fatte">' + Object.keys(TIPI).filter((k) => per[k]).map((k) => '<li>' + per[k] + ' ' + (per[k] === 1 && k !== 'png' ? TIPI[k][0].toLowerCase() : PL[k]) + '</li>').join('') + '</ul>' +
       righe.map((r) => '<p class="ia-testo" style="margin-bottom:8px;">' + r + '</p>').join('');
     $('ia-piede').innerHTML = '<button type="button" class="btn btn-primary" onclick="ImportaApp.chiudi();App.navigateTo(\'wiki\')">Apri la Wiki</button>';
+    if (per.oggetto || per.mostro) $('ia-piede').insertAdjacentHTML('afterbegin', '<button type="button" class="btn btn-secondary" onclick="ImportaApp.chiudi();App.navigateTo(\'compendio\');setTimeout(() => Compendio.switchTab(\'homebrew\'), 200)">Apri ' + (per.oggetto && per.mostro ? 'oggetti e mostri' : per.oggetto ? 'gli oggetti' : 'i mostri') + '</button>');
     _voci = []; _imm = new Map(); _immNome = new Map(); _annullati = [];
   };
 

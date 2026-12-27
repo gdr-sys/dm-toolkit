@@ -6504,6 +6504,7 @@ const Sessione = (() => {
           ${h.azioni || h.legact ? `<div style="font-size:0.7rem;color:var(--text-muted);margin:8px 0 6px;">Tocca un'azione con i dadi per tirarli</div>` : ''}
           ${h.azioni ? `<div class="sb-section-title">Azioni</div>${voci(h.azioni)}` : ''}
           ${h.legact ? `<div class="sb-section-title" style="margin-top:8px;">Azioni leggendarie</div>${voci(h.legact)}` : ''}
+          ${h.descrizione ? `<div class="sb-section-title" style="margin-top:8px;">Descrizione e note</div><div class="text-secondary" style="white-space:pre-wrap;">${e(Testo.semplice(h.descrizione))}</div>` : ''}
         </div>
       </div>`;
   };
@@ -7349,7 +7350,7 @@ const Compendio = (() => {
       _hb: true, id: h.id, nome: h.nome,
       tipo_base: h.tipo_base || h.sottotitolo || 'Homebrew',
       _rarita_norm: normalizzaRarita(h.rarita || ''),
-      richiede_sintonia: h.richiede_sintonia || false,
+      richiede_sintonia: h.richiede_sintonia || h.sintonia || false,
     }));
     const allMagic = [...list.map(i => ({...i, _hb:false})), ...hbMagicMapped]
       .sort((a,b) => {
@@ -7826,7 +7827,7 @@ const Compendio = (() => {
         if (h.livello != null) stats += '<span class="comp-stat-pill">' + (h.livello === 0 ? 'Trucchetto' : h.livello + '° lv.') + '</span>';
         if (h.scuola) stats += '<span class="comp-stat-pill">' + h.scuola + '</span>';
       }
-      return '<div class="comp-row" onclick="Compendio.openHomebrew(\'' + h.id + '\')">' +
+      return '<div class="comp-row" onclick="Compendio.openHomebrew(\'' + h.id + '\')">' + ImmagineHB.riga(h) +
         '<div class="comp-row-main">' +
           '<span class="comp-row-name">' + highlight(h.nome, f.q) + '</span>' +
           '<span class="comp-row-meta">' + (h.sottotitolo||'') + '</span>' +
@@ -7875,9 +7876,10 @@ const Compendio = (() => {
             row('Immunità danni', h.immunitaDanni) +
             row('Immunità cond.', h.immunitaCond) +
           '</table>' +
-          (h.tratti ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Tratti</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + h.tratti + '</div>' : '') +
-          (h.azioni ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Azioni</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + h.azioni + '</div>' : '') +
-          (h.legact ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Azioni Leggendarie</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + h.legact + '</div>' : '') +
+          (h.tratti ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Tratti</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + Testo.html(h.tratti) + '</div>' : '') +
+          (h.azioni ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Azioni</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + Testo.html(h.azioni) + '</div>' : '') +
+          (h.legact ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Azioni Leggendarie</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + Testo.html(h.legact) + '</div>' : '') +
+          (h.descrizione ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Descrizione e note</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + Testo.html(h.descrizione) + '</div>' : '') +
           '<div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--border);">' +
             '<button class="btn btn-primary btn-sm" onclick="Sessione.addHomebrewMonster(\''+id+'\');this.closest(\'.modal-overlay\').remove()">Aggiungi allo scontro</button>' +
           '</div>' +
@@ -7891,7 +7893,7 @@ const Compendio = (() => {
             (h.tipo_base ? `<span class="badge badge-muted">${h.tipo_base}</span>` : '') +
             (h.sintonia ? `<span class="badge badge-muted"><em>richiede sintonia${h.sintonia_con?' ('+h.sintonia_con+')':''}</em></span>` : '') +
           '</div>' +
-          '<div class="text-sm" style="line-height:1.75;white-space:pre-wrap;">' + (h.descrizione||'—') + '</div>' +
+          '<div class="text-sm" style="line-height:1.75;white-space:pre-wrap;">' + (Testo.html(h.descrizione)||'—') + '</div>' +
         '</div>';
         break;
 
@@ -7904,7 +7906,7 @@ const Compendio = (() => {
             row('Peso', h.peso) +
             row('Proprietà', h.proprieta) +
           '</table>' +
-          (h.descrizione ? '<div class="text-sm" style="line-height:1.75;white-space:pre-wrap;">' + h.descrizione + '</div>' : '') +
+          (h.descrizione ? '<div class="text-sm" style="line-height:1.75;white-space:pre-wrap;">' + Testo.html(h.descrizione) + '</div>' : '') +
         '</div>';
         break;
 
@@ -7924,7 +7926,7 @@ const Compendio = (() => {
             row('Durata', h.durata) +
             row('Classi', h.classi) +
           '</table>' +
-          '<div class="text-sm" style="line-height:1.75;white-space:pre-wrap;">' + (h.descrizione||'—') + '</div>' +
+          '<div class="text-sm" style="line-height:1.75;white-space:pre-wrap;">' + (Testo.html(h.descrizione)||'—') + '</div>' +
         '</div>';
         break;
 
@@ -7932,11 +7934,11 @@ const Compendio = (() => {
         content = '<div style="max-height:65vh;overflow-y:auto;">' +
           (h.capitolo ? '<div class="text-muted text-sm" style="margin-bottom:8px;">' + h.capitolo + '</div>' : '') +
           (h.sotto ? '<div class="text-muted text-sm" style="margin-bottom:8px;">' + h.sotto + '</div>' : '') +
-          '<div class="text-sm" style="line-height:1.75;white-space:pre-wrap;">' + (h.descrizione||'—') + '</div>' +
+          '<div class="text-sm" style="line-height:1.75;white-space:pre-wrap;">' + (Testo.html(h.descrizione)||'—') + '</div>' +
         '</div>';
     }
 
-    openDetailModal(h.nome, content);
+    openDetailModal(h.nome, ImmagineHB.scheda(h) + content);
   };
 
   const _hbFormFields = (cat, h) => {
@@ -7993,7 +7995,9 @@ const Compendio = (() => {
         <div class="form-group"><label class="form-label">Azioni</label>
           <textarea id="hb-azioni" class="form-input" rows="4" placeholder="Attacchi e azioni (es. Spada: +5 a colpire, 1d8+3 taglienti...)">${v('azioni')}</textarea></div>
         <div class="form-group"><label class="form-label">Azioni leggendarie / bonus / reazioni</label>
-          <textarea id="hb-legact" class="form-input" rows="3" placeholder="Azioni leggendarie, bonus action, reazioni...">${v('legact')}</textarea></div>`;
+          <textarea id="hb-legact" class="form-input" rows="3" placeholder="Azioni leggendarie, bonus action, reazioni...">${v('legact')}</textarea></div>
+        <div class="form-group"><label class="form-label">Descrizione e note</label>
+          <textarea id="hb-descrizione" class="form-input" rows="4" placeholder="Aspetto, comportamento, tattiche...">${v('descrizione')}</textarea></div>`;
 
       case 'magic_items': return `
         <div class="form-row">
@@ -8117,7 +8121,7 @@ const Compendio = (() => {
               '</select>' +
             '</div>' +
           '</div>' +
-          '<div id="hb-fields">' + _hbFormFields(cat, h) + '</div>' +
+          '<div id="hb-fields">' + _hbFormFields(cat, h) + '</div>' + ImmagineHB.campo(h) +
         '</div>' +
         '<div class="modal-footer">' +
           '<button class="btn btn-ghost" onclick="this.closest(\'.modal-overlay\').remove()">Annulla</button>' +
@@ -8146,7 +8150,7 @@ const Compendio = (() => {
     const g = (sid) => document.getElementById(sid)?.value?.trim() || '';
     const gc = (sid) => document.getElementById(sid)?.checked || false;
 
-    let dati = { nome, categoria: cat };
+    let dati = { nome, categoria: cat, immagine: ImmagineHB.valore() };
 
     switch (cat) {
       case 'monsters':
@@ -8157,7 +8161,7 @@ const Compendio = (() => {
           ts: g('hb-ts'), stat1: g('hb-stat1'), stat2: g('hb-stat2'),
           immunitaDanni: g('hb-immunitaDanni'), immunitaCond: g('hb-immunitaCond'),
           sensi: g('hb-sensi'), lingue: g('hb-lingue'),
-          tratti: g('hb-tratti'), azioni: g('hb-azioni'), legact: g('hb-legact'),
+          tratti: g('hb-tratti'), azioni: g('hb-azioni'), legact: g('hb-legact'), descrizione: g('hb-descrizione'),
 
           classe_armatura: parseInt(g('hb-ca')) || 10,
           punti_ferita: { media: parseInt(g('hb-pf')) || 10 },
@@ -11944,6 +11948,13 @@ const wikiNavigateLink = (key) => {
     const x = dati.find(i => (i.nome || '').trim().toLowerCase() === nome);
     if (x) { WikiSections.goto(_SEZ[_pref]); setTimeout(() => WikiSections.openCard(_SEZ[_pref], x.id), 150); }
     else Toast.show('"' + key.slice(_pref.length + 1) + '" non trovato', 'warning', 2500);
+    return;
+  }
+
+  if (_pref === 'homebrew') {
+    const nome = key.slice(9).trim().toLowerCase();
+    const x = (App.getActiveCampaign()?.homebrew || []).find(h => (h.nome || '').trim().toLowerCase() === nome);
+    if (x) Compendio.openHomebrew(x.id); else Toast.show('"' + key.slice(9) + '" non trovato', 'warning', 2500);
     return;
   }
 
@@ -23429,6 +23440,7 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/negozi-luogo.js"></script>
 <script src="js/schermo-acceso.js"></script>
 <script src="js/wiki-import.js"></script>
+<script src="js/immagine-homebrew.js"></script>
 <script src="js/importa-lettori.js"></script>
 <script src="js/importa-app.js"></script>
 <script src="js/wiki-trash-ui.js"></script>
