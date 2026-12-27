@@ -179,6 +179,8 @@ const Scrittoio = (() => {
     setTimeout(() => $('sc-tit')?.focus(), 50);
   };
   const smettiModifica = () => { _modifica = null; _controlli(); };
+  // Il documento riaperto era di quella campagna: in un'altra non si puo' aggiornare
+  document.addEventListener('campagna-cambiata', () => { _modifica = null; });
   const precedente = () => {
     const f = _storia.pop();
     if (!f) return;

@@ -325,6 +325,7 @@ const Cartografo = (() => {
     _aggiornaControlli(); genera();
     Toast.show(L.descrizione + ': ecco la sua battle map. “Mappa precedente” ti riporta al regno.', 'info', 6000);
   };
+  document.addEventListener('campagna-cambiata', () => { if (_contesto) { _contesto = null; if ($('carto-contesto-testo')) _bannerContesto(); } });
   const annullaContesto = () => { _contesto = null; _bannerContesto(); _aggiornaControlli(); genera(); };
 
   /* ── Anteprima: spostamento e zoom ── */

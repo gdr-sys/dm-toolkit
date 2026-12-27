@@ -539,7 +539,7 @@
           <div class="card dash-card-full">
             <div class="card-header">
               <h2 class="card-title">Note recenti Wiki</h2>
-              <button class="btn btn-ghost btn-sm" onclick="App.navigateTo('wiki')">Wiki →</button>
+              <button class="btn btn-ghost btn-sm" onclick="WikiSections.gotoHub()">Wiki →</button>
             </div>
             <div id="dash-recent-notes" style="padding:4px 0;"></div>
           </div>
@@ -3889,6 +3889,8 @@ const App = (() => {
   };
 
   const navigateTo = (pageId) => {
+    // La Wiki e' una sola, quella con le card: la vecchia pagina con l'elenco a lato non si apre piu'
+    if (pageId === 'wiki') pageId = 'wiki-hub';
     Debug.log(`navigateTo: ${pageId}`);
 
     const page = pages[pageId];
@@ -4058,11 +4060,16 @@ const App = (() => {
   };
 
   const setActiveCampaign = (campaign) => {
+    // Si passa a un'altra campagna: le schede aperte si salvano nella loro e si chiudono, altrimenti
+    // resterebbero a schermo (e al salvataggio finirebbero) nella campagna nuova
+    const cambia = !!activeCampaign && activeCampaign.id !== campaign?.id;
+    if (cambia) { try { WikiSections.lasciaCampagna(!!Storage.getCampaign(activeCampaign.id)); } catch (e) { Debug.warn('lasciaCampagna: ' + e.message); } }
     _sanaLinkDriveVecchi(campaign, 0);
     _rimuoviCopieLoreVuote(campaign);
     activeCampaign = campaign;
     _lastSnapshot = _deepClone(campaign);
     Storage.setActiveCampaign(campaign ? campaign.id : null);
+    if (cambia) document.dispatchEvent(new CustomEvent('campagna-cambiata'));
 
     const nameEl = document.getElementById('sidebar-campaign-name');
     const dotEl = document.getElementById('sidebar-campaign-dot');
@@ -5307,6 +5314,8 @@ const Sessione = (() => {
 
   const rollD = (faces) => Math.floor(Math.random() * faces) + 1;
   const rollInit = (dex_mod = 0) => rollD(20) + parseInt(dex_mod || 0);
+
+  document.addEventListener('campagna-cambiata', () => { _combat = null; });
 
   const loadCombat = () => {
     const camp = App.getActiveCampaign();
@@ -12011,7 +12020,7 @@ const wikiNavigateLink = (key) => {
   const w = WikiDM._getData?.() || {};
   for (const sec of ['lore','sessioni']) {
     const n = (w[sec]||[]).find(n => n.titolo === titolo);
-    if (n) { WikiDM.switchSection(sec); WikiDM.openNote(n.id); return; }
+    if (n) { WikiSections.apriNota(sec, n.id); return; }
   }
   Toast.show('Nota "' + titolo + '" non trovata', 'info', 2500);
 };
@@ -12059,7 +12068,7 @@ const GlobalSearch = (() => {
         const text = (n.titolo + ' ' + (n.contenuto||'').replace(/<[^>]+>/g,'')).toLowerCase();
         if (text.includes(query)) {
           const secLabel = sec === 'lore' ? 'Lore' : 'Sessione';
-          _results.push({ tipo:secLabel, nome:n.titolo||'Senza titolo', sub:'', action:() => { Modal.close('global-search'); App.navigateTo('wiki'); setTimeout(()=>{ WikiDM.switchSection(sec); WikiDM.openNote(n.id); },200); } });
+          _results.push({ tipo:secLabel, nome:n.titolo||'Senza titolo', sub:'', action:() => { Modal.close('global-search'); WikiSections.apriNota(sec, n.id); } });
         }
       });
     });
@@ -12296,7 +12305,7 @@ const _renderDashRecenti = () => {
         const sec = (wiki.lore||[]).find(x=>x.id===n.id) ? 'lore' : 'sessioni';
         const icon = '';
         const ago = _timeAgo(n.aggiornatoAt);
-        return '<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;border-bottom:1px solid var(--border);" onclick="App.navigateTo(\'wiki\');setTimeout(()=>{WikiDM.switchSection(\''+sec+'\');WikiDM.openNote(\''+n.id+'\');},200)">' +
+        return '<div style="display:flex;align-items:center;gap:8px;padding:6px 12px;cursor:pointer;border-bottom:1px solid var(--border);" onclick="WikiSections.apriNota(\''+sec+'\',\''+n.id+'\')">' +
           '<span style="font-size:0.8rem;">' + icon + '</span>' +
           '<span style="flex:1;font-size:0.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (n.titolo||'Senza titolo') + '</span>' +
           '<span style="font-size:0.68rem;color:var(--text-muted);flex-shrink:0;">' + ago + '</span>' +
@@ -12397,7 +12406,7 @@ const WikiGrafo = (() => {
   };
 
   const _open = (d) => {
-    if (d.tipo==='wiki'||d.tipo==='sessione') { WikiDM.switchSection(d.tipo==='sessione'?'sessioni':'lore'); WikiDM.openNote(d.ref.id); }
+    if (d.tipo==='wiki'||d.tipo==='sessione') { WikiSections.apriNota(d.tipo==='sessione'?'sessioni':'lore', d.ref.id); }
     else if (d.tipo==='png') { WikiSections.goto('png'); setTimeout(()=>WikiSections.openCard('png', d.ref.id),150); }
     else if (d.tipo==='luogo') { WikiSections.goto('luoghi'); setTimeout(()=>WikiSections.openCard('luoghi', d.ref.id),150); }
     else if (d.tipo==='fazione') { WikiSections.goto('fazioni'); setTimeout(()=>WikiSections.openCard('fazioni', d.ref.id),150); }
@@ -13314,8 +13323,7 @@ const npcRenderCronologia = (npcId) => {
       wikiBtn.style.display = '';
       const btn = wikiBtn.querySelector('button');
       if (btn) btn.onclick = () => {
-        App.navigateTo('wiki');
-        setTimeout(() => { WikiDM.switchSection('lore'); WikiDM.openNote(wikiNota.id); }, 200);
+        WikiSections.apriNota('lore', wikiNota.id);
       };
     } else {
       wikiBtn.style.display = 'none';
@@ -13333,8 +13341,7 @@ const npcRenderCronologia = (npcId) => {
     const icon = '';
     div.innerHTML = '<span>' + icon + '</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (e.titolo||'Senza titolo') + '</span>';
     div.addEventListener('click', () => {
-      App.navigateTo('wiki');
-      setTimeout(() => { WikiDM.switchSection(e.sec); WikiDM.openNote(e.id); }, 200);
+      WikiSections.apriNota(e.sec, e.id);
     });
     el.appendChild(div);
   });
@@ -15643,8 +15650,7 @@ const SessioniLog = (() => {
 
     Toast.show('Nota Wiki creata — apertura...', 'success', 2000);
     setTimeout(() => {
-      App.navigateTo('wiki');
-      setTimeout(() => { WikiDM.switchSection('sessioni'); WikiDM.openNote(uid); }, 200);
+      WikiSections.apriNota('sessioni', uid);
     }, 300);
   };
 
@@ -15652,8 +15658,7 @@ const SessioniLog = (() => {
     const camp = App.getActiveCampaign();
     const nota = (camp?.wiki?.sessioni||[]).find(n => n.sessioneId === sessioneId);
     if (!nota) return;
-    App.navigateTo('wiki');
-    setTimeout(() => { WikiDM.switchSection('sessioni'); WikiDM.openNote(nota.id); }, 200);
+    WikiSections.apriNota('sessioni', nota.id);
   };
 
   return {
@@ -17272,7 +17277,7 @@ const WikiSections = (() => {
             id:n.id, nome:n.titolo||'',
             numero:'', data:'', stato:'Giocata',
             png:'', luoghi_vis:'', obiettivi:'', successo:'', recap:'', ganci:'', xp:'', segreto:'',
-            contenuto:n.contenuto||'', tags:n.tags||[], _source:'wiki',
+            contenuto:n.contenuto||'', note:n.contenuto||'', sessioneId:n.sessioneId, tags:n.tags||[], _source:'wiki',
           }));
         return [...fromLog, ...fromWiki];
       },
@@ -17305,7 +17310,8 @@ const WikiSections = (() => {
           const wiki = camp?.wiki || { lore:[], sessioni:[] };
           if (!wiki.sessioni) wiki.sessioni = [];
           const idx = wiki.sessioni.findIndex(n => n.id===item.id);
-          const d = { id:item.id, titolo:item.nome, contenuto:item.contenuto||'',
+          const d = { id:item.id, titolo:item.nome, contenuto:(item.note !== undefined ? item.note : item.contenuto)||'',
+            ...(idx>=0 && wiki.sessioni[idx].sessioneId ? { sessioneId: wiki.sessioni[idx].sessioneId } : {}),
             tags:item.tags||[], aggiornatoAt:Date.now() };
           if (idx>=0) wiki.sessioni[idx]=d; else wiki.sessioni.unshift(d);
           App.saveActiveCampaign({ wiki });
@@ -17427,6 +17433,12 @@ const WikiSections = (() => {
         (tags ? '<span class="mz-tag">' + tags + '</span>' : '') +
         '</button>';
     }).join('');
+  };
+
+  // Apre una nota di Lore o di sessione nella sua scheda, da qualunque punto dell'app
+  const apriNota = (sec, id) => {
+    goto(sec);
+    setTimeout(() => { try { openCard(sec, id); } catch (e) {} }, 150);
   };
 
   const openCard = (type, id) => {
@@ -18381,7 +18393,7 @@ const WikiSections = (() => {
   };
 
   const closeDetail = (type) => {
-
+    clearTimeout(_autosaveTimer);
     if (_currentItem && _currentItem.id === _idAppenaCreato && _voceVuota(_currentItem)) {
       clearTimeout(_autosaveTimer);
       const id = _currentItem.id;
@@ -18402,6 +18414,19 @@ const WikiSections = (() => {
   };
 
   let _idAppenaCreato = null;
+
+  // Prima di passare a un'altra campagna (salva: false se quella vecchia e' stata eliminata)
+  const lasciaCampagna = (salva) => {
+    clearTimeout(_autosaveTimer);
+    const aperta = _currentType && document.getElementById('wiki-' + _currentType + '-detail');
+    if (salva && _currentItem && aperta && aperta.style.display !== 'none' && aperta.querySelector('#ws-editor-free')) closeDetail(_currentType);
+    _currentItem = null; _currentType = null; _idAppenaCreato = null;
+    Object.keys(TYPES).forEach(t => {
+      const l = document.getElementById('wiki-' + t + '-list'), d = document.getElementById('wiki-' + t + '-detail');
+      if (l) l.style.display = '';
+      if (d) { d.style.display = 'none'; d.innerHTML = ''; }
+    });
+  };
 
   const newCard = (type) => {
     const cfg = TYPES[type];
@@ -18663,7 +18688,7 @@ const WikiSections = (() => {
     if (!showingTree) _renderLuoghiTree();
   };
 
-  return { toggleExpand, gotoHub, goto, gotoTrame, toggleLuoghiView, renderList, openCard, editCard, closeDetail,
+  return { toggleExpand, gotoHub, goto, apriNota, lasciaCampagna, gotoTrame, toggleLuoghiView, renderList, openCard, editCard, closeDetail,
     newCard, deleteCard, filter, filterTag, renderCounters, init,
     _fieldChange, _dateFieldChange, _jumpToEntity, _saveAndView, _parseLinks, _manualSave,
     _refreshImgFieldPreview, _onImageFilePicked, _imgNonCaricata,
@@ -21595,6 +21620,7 @@ const CalendarioUI = (() => {
   };
 
   let _selectedGiorno = null;
+  document.addEventListener('campagna-cambiata', () => { _viewInited = false; _selectedGiorno = null; });
 
   // Gli eventi di un giorno, compresi quelli che si ripetono ogni anno o ogni mese (dalla loro data in poi)
   const _eventiDelGiorno = (giorno, mese, anno) => _getEventi().filter(e => {

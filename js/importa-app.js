@@ -753,7 +753,7 @@ const ImportaApp = (() => {
     $('ia-corpo').innerHTML = '<p class="ia-testo"><strong style="color:var(--text-primary);font-size:1.1rem;">' + (opere.length === 1 ? 'Una scheda aggiunta' : opere.length + ' schede aggiunte') + ' alla campagna.</strong></p>' +
       '<ul class="ia-fatte">' + Object.keys(TIPI).filter((k) => per[k]).map((k) => '<li>' + per[k] + ' ' + (per[k] === 1 && k !== 'png' ? TIPI[k][0].toLowerCase() : PL[k]) + '</li>').join('') + '</ul>' +
       righe.map((r) => '<p class="ia-testo" style="margin-bottom:8px;">' + r + '</p>').join('');
-    $('ia-piede').innerHTML = '<button type="button" class="btn btn-primary" onclick="ImportaApp.chiudi();App.navigateTo(\'wiki\')">Apri la Wiki</button>';
+    $('ia-piede').innerHTML = '<button type="button" class="btn btn-primary" onclick="ImportaApp.chiudi();WikiSections.gotoHub()">Apri la Wiki</button>';
     if (per.oggetto || per.mostro) $('ia-piede').insertAdjacentHTML('afterbegin', '<button type="button" class="btn btn-secondary" onclick="ImportaApp.chiudi();App.navigateTo(\'compendio\');setTimeout(() => Compendio.switchTab(\'homebrew\'), 200)">Apri ' + (per.oggetto && per.mostro ? 'oggetti e mostri' : per.oggetto ? 'gli oggetti' : 'i mostri') + '</button>');
     _voci = []; _imm = new Map(); _immNome = new Map(); _annullati = [];
   };

@@ -92,6 +92,8 @@ const MappaUI = (() => {
   let _percorso = null;     // percorso in corso: { mappaId, punti: [{ x, y, pinId? }] } (coordinate 0..1)
   let _pinColoreScelto = COLORI[0];
   let _navStack = [];       // pila di id mappa: [0]=radice di questa sessione di navigazione, ultimo=mappa attuale
+  // Cambiando campagna non deve restare niente di quella di prima
+  document.addEventListener('campagna-cambiata', () => { _navStack = []; _percorso = null; _pendingPin = null; });
   let _pendingUploadDataUri = null; // immagine scelta dal dispositivo, in attesa di "Salva"
 
   const _escHtml = (s) => String(s || '')
