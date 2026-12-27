@@ -5785,6 +5785,7 @@ const Sessione = (() => {
           <div>
             <div style="font-family:var(--font-display);font-size:1rem;">${_combat.nome}</div>
             ${activeCombatant ? `<div class="text-xs text-muted">Turno di: <strong style="color:var(--accent-secondary-text);">${activeCombatant.nome}</strong></div>` : ''}
+            ${Boss.promemoria(_sortedCombatants, activeCombatant)}
           </div>
         </div>
         <div style="display:flex;gap:var(--space-sm);">
@@ -5892,6 +5893,7 @@ const Sessione = (() => {
           <button aria-label="Note su ${c.nome}" class="btn btn-ghost btn-icon-sm" title="Note" onclick="Sessione.openNote('${c.id}')" style="${c.note ? 'color:var(--accent-secondary-text);' : ''}"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17Z"/><path d="M14 20h6"/></svg></button>
           <button aria-label="Togli ${c.nome} dallo scontro" class="btn btn-ghost btn-icon-sm" title="Togli dallo scontro" onclick="Sessione.removeCombatant('${c.id}')"><svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
         </div>
+        ${Boss.riga(c)}
       </div>`;
   };
 
@@ -5940,6 +5942,7 @@ const Sessione = (() => {
       Toast.show(`Round ${_combat.round} iniziato`, 'info');
     }
     _fissaTurno();
+    Boss.inizioTurno(_sortedCombatants[_combat.turno], _sortedCombatants);
 
     _combat.combatants = _sortedCombatants.map(c => {
       const orig = _combat.combatants.find(x => x.id === c.id);
@@ -6164,13 +6167,13 @@ const Sessione = (() => {
 
     if (c.npcId) {
       const npc = (App.getActiveCampaign()?.npcs || []).find(n => n.id === c.npcId);
-      if (npc) { _mostraSchedaCombat(c.nome, _npcSheetHTML(npc)); return; }
+      if (npc) { _mostraSchedaCombat(c.nome, Boss.regola(c) + _npcSheetHTML(npc)); return; }
     }
 
     // Mostro homebrew: prima si mostrava "nessuna scheda nel Compendio"
     if (c.homebrewId) {
       const h = (Compendio._getHB ? Compendio._getHB() : []).find(x => x.id === c.homebrewId);
-      if (h) { _mostraSchedaCombat(c.nome, _homebrewSheetHTML(h)); return; }
+      if (h) { _mostraSchedaCombat(c.nome, Boss.regola(c) + _homebrewSheetHTML(h)); return; }
     }
 
     if (!MonsterCache.isLoaded()) {
@@ -6242,8 +6245,17 @@ const Sessione = (() => {
         ${c.gs ? `<p class="text-sm">GS ${c.gs} · CA ${c.ca} · PF ${c.hp}/${c.maxHp}</p>` : ''}
       </div>`;
 
-    _mostraSchedaCombat(c.nome, content);
+    _mostraSchedaCombat(c.nome, Boss.regola(c) + content);
     Debug.log(`Combat sheet: ${c.nome} (${m ? 'da compendio' : 'custom'})`);
+  };
+
+  // Per i moduli esterni (js/boss.js): cambia un combattente, salva e ridisegna
+  const conCombattente = (id, fn) => {
+    _preparaScontro();
+    const c = _combat?.combatants.find(x => x.id === id);
+    if (!c) return;
+    if (fn) { fn(c); saveCombat(_combat); }
+    renderCombat();
   };
 
   const _mostraSchedaCombat = (titolo, content) => {
@@ -6839,7 +6851,7 @@ const Sessione = (() => {
     init,
     addPG, editPG, deletePG, submitPG, openPGModal, addPGtoCombat, toggleInspirazione,
     switchPGTab, addPGAction,
-    newCombat, nextTurn, prevTurn, changeHPSchermo, openCondizioneSchermo, addEffect, _removeEffect, rollAllInitiative, updateInit,
+    newCombat, conCombattente, nextTurn, prevTurn, changeHPSchermo, openCondizioneSchermo, addEffect, _removeEffect, rollAllInitiative, updateInit,
     changeHP, setHP, quickDamage,
     openCondizioneModal, submitCondizioni, removeCondizione,
     toggleConcentrazione, openNote,
@@ -23314,6 +23326,7 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/fili-sospesi.js"></script>
 <script src="js/pg-da-scheda.js"></script>
 <script src="js/condividi.js"></script>
+<script src="js/boss.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/schermo-tavolo.js"></script>
 <script src="js/ai-giocatori.js"></script>
