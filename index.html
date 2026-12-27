@@ -611,6 +611,9 @@
           <div id="party-list" class="pa-griglia"></div>
         </div>
 
+        <!-- Momenti epici: js/momenti-epici.js -->
+        <div class="card" id="me-tessera" style="margin-top:var(--space-lg);"></div>
+
         <!-- Scaletta delle scene: js/scene-pronte.js -->
         <div class="card" id="scene-planner" style="margin-top:var(--space-lg);"></div>
 
@@ -898,6 +901,16 @@
                 <option value="neutrale" selected>Neutrale</option>
                 <option value="cordiale">Cordiale (+10%)</option>
                 <option value="amico">Amico (+20%)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label class="form-label" for="gen-shop-ricchezza">Ricchezza del posto</label>
+              <select id="gen-shop-ricchezza" class="form-select">
+                <option value="Misera">Misera</option>
+                <option value="Modesta">Modesta</option>
+                <option value="Normale" selected>Normale</option>
+                <option value="Ricca">Ricca</option>
+                <option value="Sfarzosa">Sfarzosa</option>
               </select>
             </div>
           </div>
@@ -1321,6 +1334,9 @@
           <select class="form-select" id="comp-filter-gs-max" style="width:auto;" onchange="Compendio.onFilter('monsters','gs_max',this.value)">
             <option value="">GS max</option>
           </select>
+          <select class="form-select" id="comp-filter-diff" style="width:auto;" aria-label="Difficoltà per il gruppo" onchange="Compendio.onFilter('monsters','diff',this.value)" hidden>
+            <option value="">Difficoltà per il gruppo</option><option value="banale">Banale</option><option value="facile">Facile</option><option value="media">Media</option><option value="difficile">Difficile</option><option value="mortale">Mortale</option>
+          </select>
         </div>
 
         <!-- Filtri Oggetti Magici -->
@@ -1397,6 +1413,7 @@
             <option value="rules">Regole</option>
             <option value="altro">Altro</option>
           </select>
+          <button class="btn btn-ghost btn-sm" onclick="Passaggio.apri()">Altre app Pocket</button>
           <button class="btn btn-primary btn-sm" onclick="Compendio.openHomebrewModal()">+ Aggiungi</button>
         </div>
 
@@ -2602,6 +2619,15 @@
         <div class="form-group"><label class="form-label">Perc. Passiva</label><input type="number" id="pg-perc" class="form-input" min="1" placeholder="10"></div>
         <div class="form-group"><label class="form-label">Invest. Passiva</label><input type="number" id="pg-invest" class="form-input" min="1" placeholder="10"></div>
         <div class="form-group"><label class="form-label">Intui. Passiva</label><input type="number" id="pg-intui" class="form-input" min="1" placeholder="10"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label" for="pg-lingue">Lingue</label><input type="text" id="pg-lingue" class="form-input" placeholder="es. Comune, Elfico"></div>
+        <div class="form-group"><label class="form-label" for="pg-scurovisione">Vede al buio</label><input type="text" id="pg-scurovisione" class="form-input" placeholder="es. 18 m"></div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-group"><label class="form-label" for="pg-resistenze">Resistenze</label><input type="text" id="pg-resistenze" class="form-input" placeholder="es. Fuoco"></div>
+        <div class="form-group"><label class="form-label" for="pg-immunita">Immunità</label><input type="text" id="pg-immunita" class="form-input" placeholder="es. Veleno"></div>
+        <div class="form-group"><label class="form-label" for="pg-vulnerabilita">Vulnerabilità</label><input type="text" id="pg-vulnerabilita" class="form-input" placeholder="es. Freddo"></div>
       </div>
       <div class="form-group">
         <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.85rem;">
@@ -5486,6 +5512,7 @@ const Sessione = (() => {
 
     if (party.length === 0) {
       el.innerHTML = `<div class="text-muted text-sm" style="padding:var(--space-md);">Nessun personaggio nel party. Aggiungili per vedere le percezioni passive.</div>`;
+      Gruppo.sguardo([]); MomentiEpici.disegna();
       return;
     }
 
@@ -5514,9 +5541,11 @@ const Sessione = (() => {
         <div class="pa-dati" role="group" aria-label="Valori passivi">
           ${passiva('Percezione', pg.percezionePassiva)}${passiva('Investigazione', pg.investigazionePassiva)}${passiva('Intuizione', pg.intuizionePassiva)}
         </div>
+        ${Gruppo.carta(pg)}
         <button class="pa-isp" aria-pressed="${!!pg.inspirazione}" onclick="Sessione.toggleInspirazione('${pg.id}')"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="${pg.inspirazione ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/></svg>${pg.inspirazione ? 'Ha ispirazione' : 'Ispirazione'}</button>
       </div>`;
     }).join('');
+    Gruppo.sguardo(party); MomentiEpici.disegna();
   };
 
   const toggleInspirazione = (id) => {
@@ -5572,6 +5601,7 @@ const Sessione = (() => {
       'pg-perc': pg?.percezionePassiva || '10',
       'pg-invest': pg?.investigazionePassiva || '10',
       'pg-intui': pg?.intuizionePassiva || '10',
+      'pg-lingue': pg?.lingue || '', 'pg-scurovisione': pg?.scurovisione || '', 'pg-resistenze': pg?.resistenze || '', 'pg-immunita': pg?.immunita || '', 'pg-vulnerabilita': pg?.vulnerabilita || '',
       'pg-str': pg?.str || '', 'pg-dex': pg?.dex || '', 'pg-con': pg?.con || '',
       'pg-int': pg?.int_ || '', 'pg-wis': pg?.wis || '', 'pg-cha': pg?.cha || '',
       'pg-saves': pg?.savingThrows || '', 'pg-skills': pg?.skills || '',
@@ -5613,6 +5643,7 @@ const Sessione = (() => {
       intuizionePassiva:     parseInt(document.getElementById('pg-intui')?.value)  || 10,
       inspirazione: document.getElementById('pg-inspirazione')?.checked || false,
       razza:     document.getElementById('pg-razza')?.value?.trim()    || '',
+      ...Object.fromEntries(['lingue', 'scurovisione', 'resistenze', 'immunita', 'vulnerabilita'].map(k => [k, document.getElementById('pg-' + k)?.value?.trim() || ''])),
       velocita:  document.getElementById('pg-velocita')?.value?.trim() || '',
       profBonus: document.getElementById('pg-prof-bonus')?.value?.trim() || '',
       str: document.getElementById('pg-str')?.value || '',
@@ -6532,10 +6563,13 @@ const Sessione = (() => {
           }).join('')}</div>` : ''}
           <div class="stat-block-divider"></div>
           ${riga('Tiri Salvezza', h.ts)}${riga('Sensi', h.sensi)}${riga('Linguaggi', h.lingue)}
+          ${riga('Abilità', h.abilita)}${riga('Resistenze', h.resistenze)}${riga('Vulnerabilità', h.vulnerabilita)}
           ${riga('Immunità ai danni', h.immunitaDanni)}${riga('Immunità alle condizioni', h.immunitaCond)}
           ${h.tratti ? `<div class="sb-section-title" style="margin-top:8px;">Tratti</div>${voci(h.tratti)}` : ''}
-          ${h.azioni || h.legact ? `<div style="font-size:0.7rem;color:var(--text-muted);margin:8px 0 6px;">Tocca un'azione con i dadi per tirarli</div>` : ''}
+          ${h.azioni || h.legact || h.bonus || h.reazioni ? `<div style="font-size:0.7rem;color:var(--text-muted);margin:8px 0 6px;">Tocca un'azione con i dadi per tirarli</div>` : ''}
           ${h.azioni ? `<div class="sb-section-title">Azioni</div>${voci(h.azioni)}` : ''}
+          ${h.bonus ? `<div class="sb-section-title" style="margin-top:8px;">Azioni bonus</div>${voci(h.bonus)}` : ''}
+          ${h.reazioni ? `<div class="sb-section-title" style="margin-top:8px;">Reazioni</div>${voci(h.reazioni)}` : ''}
           ${h.legact ? `<div class="sb-section-title" style="margin-top:8px;">Azioni leggendarie</div>${voci(h.legact)}` : ''}
           ${h.descrizione ? `<div class="sb-section-title" style="margin-top:8px;">Descrizione e note</div><div class="text-secondary" style="white-space:pre-wrap;">${e(Testo.semplice(h.descrizione))}</div>` : ''}
         </div>
@@ -6813,6 +6847,8 @@ const Sessione = (() => {
       velocita: sc.velocita || '', profBonus: sc.prof || '',
       str: c.str || '', dex: c.dex || '', con: c.con || '', int_: c.int || '', wis: c.wis || '', cha: c.cha || '',
       savingThrows: sc.ts || '', skills: sc.abilita || '',
+      // Una Pocket Hero non ancora aggiornata non manda questi dati: restano quelli scritti qui
+      ...Object.fromEntries(['lingue', 'scurovisione', 'resistenze', 'immunita', 'vulnerabilita'].filter(k => typeof sc[k] === 'string').map(k => [k, sc[k]])),
       daScheda: true,
     };
     if (idx >= 0) party[idx] = data; else party.push(data);
@@ -6915,7 +6951,7 @@ const Compendio = (() => {
   };
 
   const _filters = {
-    monsters:    { q: '', tipo: '', gs_min: '', gs_max: '' },
+    monsters:    { q: '', tipo: '', gs_min: '', gs_max: '', diff: '' },
     magic_items: { q: '', tipo_base: '', rarita: '' },
     equipment:   { q: '', tipo: '', categoria: '' },
     rules:       { q: '', categoria: '' },
@@ -7279,12 +7315,14 @@ const Compendio = (() => {
       return parseFloat(s);
     };
 
+    const misura = Gruppo.metro(), spiega = Gruppo.spiega();
     let list = _data.monsters.filter(m => {
       if (q && !m.nome.toLowerCase().includes(q) && !tipoPrincipale(m.tipo).toLowerCase().includes(q)) return false;
       if (f.tipo && tipoPrincipale(m.tipo) !== f.tipo) return false;
       const gs = gsNumeric(m);
       if (f.gs_min && gs < gsToNum(f.gs_min)) return false;
       if (f.gs_max && gs > gsToNum(f.gs_max)) return false;
+      if (f.diff && misura && misura(gs) !== f.diff) return false;
       return true;
     });
 
@@ -7297,11 +7335,12 @@ const Compendio = (() => {
     const count = document.getElementById('comp-count-monsters');
     if (count) count.textContent = `${list.length} mostri`;
 
+    const hbGs = (h) => Passaggio.gsNumero(h.gs ?? h.grado_sfida?.valore);
     const hbMonsters = _getHomebrew().filter(h => h.categoria === 'monsters' &&
-      (!q || h.nome.toLowerCase().includes(q)));
+      (!q || h.nome.toLowerCase().includes(q)) && (!f.diff || !misura || misura(hbGs(h)) === f.diff));
     const hbRows = hbMonsters.map(h => ({
       _hb: true, id: h.id, nome: h.nome,
-      gs: h.gs ?? h.grado_sfida?.valore ?? null,
+      gs: h.gs ?? h.grado_sfida?.valore ?? null, gsN: hbGs(h),
       pf: h.pf ?? h.punti_ferita?.media ?? null,
       ca: h.ca ?? h.classe_armatura ?? null,
       tipo: h.tipo || 'Homebrew', dimensione: h.dimensione || '',
@@ -7313,20 +7352,20 @@ const Compendio = (() => {
       pf: m.punti_ferita?.media || '?', ca: m.classe_armatura || '?',
       tipo: tipoPrincipale(m.tipo), dimensione: m.dimensione || '',
     })), ...hbRows].sort((a, b) => {
-      const ga = a._hb ? (parseFloat(a.gs) || -1) : a.gs;
-      const gb = b._hb ? (parseFloat(b.gs) || -1) : b.gs;
+      const ga = a._hb ? (a.gsN ?? -1) : a.gs;
+      const gb = b._hb ? (b.gsN ?? -1) : b.gs;
       if (ga !== gb) return ga - gb;
       return a.nome.localeCompare(b.nome, 'it');
     });
 
     if (combined.length === 0) {
-      el.innerHTML = `<div class="empty-state"><div class="empty-state-icon"></div><h3>Nessun mostro trovato</h3><p class="text-muted">Prova a modificare i filtri</p></div>`;
+      el.innerHTML = spiega + `<div class="empty-state"><div class="empty-state-icon"></div><h3>Nessun mostro trovato</h3><p class="text-muted">Prova a modificare i filtri</p></div>`;
       if (count) count.textContent = '0 mostri';
       return;
     }
     if (count) count.textContent = `${combined.length} mostri`;
 
-    el.innerHTML = renderFavoritiSection('monsters') + combined.map(m => {
+    el.innerHTML = spiega + renderFavoritiSection('monsters') + combined.map(m => {
       const gs = m._hb ? (m.gs ?? '?') : m.gsDisplay;
       const pf = m._hb ? (m.pf ?? '?') : m.pf;
       const ca = m._hb ? (m.ca ?? '?') : m.ca;
@@ -7339,6 +7378,7 @@ const Compendio = (() => {
           </div>
           <div class="comp-row-stats">
             <span class="comp-stat-pill" title="Grado Sfida">GS ${gs}</span>
+            ${misura ? Gruppo.pillola(misura(m._hb ? m.gsN : m.gs)) : ''}
             <span class="comp-stat-pill" title="Punti Ferita">PF ${pf}</span>
             <span class="comp-stat-pill" title="Classe Armatura">CA ${ca}</span>
             ${favBtn(m.id, m.nome, m._hb ? 'homebrew' : 'monsters')}
@@ -7906,11 +7946,16 @@ const Compendio = (() => {
             row('Tiri Salvezza', h.ts) +
             row('Sensi', h.sensi) +
             row('Lingue', h.lingue) +
+            row('Abilità', h.abilita) +
+            row('Resistenze', h.resistenze) +
+            row('Vulnerabilità', h.vulnerabilita) +
             row('Immunità danni', h.immunitaDanni) +
             row('Immunità cond.', h.immunitaCond) +
+            row('Equipaggiamento', h.equipaggiamento) +
           '</table>' +
           (h.tratti ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Tratti</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + Testo.html(h.tratti) + '</div>' : '') +
           (h.azioni ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Azioni</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + Testo.html(h.azioni) + '</div>' : '') +
+          [['Azioni bonus', h.bonus], ['Reazioni', h.reazioni]].filter(x => x[1]).map(x => '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">' + x[0] + '</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + Testo.html(x[1]) + '</div>').join('') +
           (h.legact ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Azioni Leggendarie</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + Testo.html(h.legact) + '</div>' : '') +
           (h.descrizione ? '<div style="font-family:var(--font-display);font-size:0.7rem;text-transform:uppercase;letter-spacing:0.05em;color:var(--accent-text);margin:8px 0 4px;">Descrizione e note</div><div style="font-size:0.85rem;white-space:pre-wrap;line-height:1.6;">' + Testo.html(h.descrizione) + '</div>' : '') +
           '<div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--border);">' +
@@ -7926,6 +7971,7 @@ const Compendio = (() => {
             (h.tipo_base ? `<span class="badge badge-muted">${h.tipo_base}</span>` : '') +
             (h.sintonia ? `<span class="badge badge-muted"><em>richiede sintonia${h.sintonia_con?' ('+h.sintonia_con+')':''}</em></span>` : '') +
           '</div>' +
+          (h.costo || h.danni || h.proprieta || h.cariche ? '<table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:12px;">' + row('Valore', h.costo) + row('Danni o CA', h.danni) + row('Proprietà', h.proprieta) + row('Cariche', h.cariche) + '</table>' : '') +
           '<div class="text-sm" style="line-height:1.75;white-space:pre-wrap;">' + (Testo.html(h.descrizione)||'—') + '</div>' +
         '</div>';
         break;
@@ -7935,7 +7981,7 @@ const Compendio = (() => {
           '<table style="width:100%;border-collapse:collapse;font-size:0.85rem;margin-bottom:12px;">' +
             row('Categoria', h.categoria_eq) +
             row('Costo', h.costo) +
-            row('Danni', h.danni) +
+            row('Danni o CA', h.danni) +
             row('Peso', h.peso) +
             row('Proprietà', h.proprieta) +
           '</table>' +
@@ -7971,11 +8017,12 @@ const Compendio = (() => {
         '</div>';
     }
 
-    openDetailModal(h.nome, ImmagineHB.scheda(h) + content + (h.immagine || ['spells','rules'].includes(h.categoria) ? '' : '<button type="button" class="btn btn-ghost btn-sm" style="margin-top:14px;" onclick="Modal.close(\'comp-detail\');ImmaginiSchede.homebrew(\'' + h.id + '\')">Crea un\'immagine</button>'));
+    openDetailModal(h.nome, ImmagineHB.scheda(h) + content + '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;">' + (h.immagine || ['spells','rules'].includes(h.categoria) ? '' : '<button type="button" class="btn btn-ghost btn-sm" onclick="Modal.close(\'comp-detail\');ImmaginiSchede.homebrew(\'' + h.id + '\')">Crea un\'immagine</button>') + Passaggio.pulsante(h) + '</div>');
   };
 
   const _hbFormFields = (cat, h) => {
-    const v = (key, def='') => h?.[key] ?? def;
+    // I valori finiscono dentro gli attributi: virgolette e < vanno scritti in modo sicuro
+    const v = (key, def='') => { const x = h?.[key] ?? def; return typeof x === 'string' ? x.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') : x; };
     const sel = (key, opts) => opts.map(([val, lbl]) =>
       `<option value="${val}"${v(key)===val?' selected':''}>${lbl}</option>`).join('');
 
@@ -8014,6 +8061,18 @@ const Compendio = (() => {
             <input id="hb-stat2" class="form-input" value="${v('stat2')}" placeholder="es. 8 / 10 / 6"></div>
         </div>
         <div class="form-row">
+          <div class="form-group"><label class="form-label">Abilità</label>
+            <input id="hb-abilita" class="form-input" value="${v('abilita')}" placeholder="es. Percezione +5, Furtività +6"></div>
+          <div class="form-group"><label class="form-label">Resistenze</label>
+            <input id="hb-resistenze" class="form-input" value="${v('resistenze')}" placeholder="es. Freddo, Fulmine"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Vulnerabilità</label>
+            <input id="hb-vulnerabilita" class="form-input" value="${v('vulnerabilita')}" placeholder="es. Fuoco"></div>
+          <div class="form-group"><label class="form-label">Equipaggiamento</label>
+            <input id="hb-equipaggiamento" class="form-input" value="${v('equipaggiamento')}" placeholder="es. Arco lungo, 20 frecce"></div>
+        </div>
+        <div class="form-row">
           <div class="form-group"><label class="form-label">Immunità danni</label>
             <input id="hb-immunitaDanni" class="form-input" value="${v('immunitaDanni')}" placeholder="es. Fuoco, Veleno"></div>
           <div class="form-group"><label class="form-label">Immunità condizioni</label>
@@ -8027,8 +8086,14 @@ const Compendio = (() => {
           <textarea id="hb-tratti" class="form-input" rows="3" placeholder="Tratti passivi (es. Resistenza Magica: vantaggio ai TS contro magie...)">${v('tratti')}</textarea></div>
         <div class="form-group"><label class="form-label">Azioni</label>
           <textarea id="hb-azioni" class="form-input" rows="4" placeholder="Attacchi e azioni (es. Spada: +5 a colpire, 1d8+3 taglienti...)">${v('azioni')}</textarea></div>
-        <div class="form-group"><label class="form-label">Azioni leggendarie / bonus / reazioni</label>
-          <textarea id="hb-legact" class="form-input" rows="3" placeholder="Azioni leggendarie, bonus action, reazioni...">${v('legact')}</textarea></div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Azioni bonus</label>
+            <textarea id="hb-bonus" class="form-input" rows="2" placeholder="es. Scatto felino: si muove di 6 m">${v('bonus')}</textarea></div>
+          <div class="form-group"><label class="form-label">Reazioni</label>
+            <textarea id="hb-reazioni" class="form-input" rows="2" placeholder="es. Parata: +2 alla CA contro un attacco">${v('reazioni')}</textarea></div>
+        </div>
+        <div class="form-group"><label class="form-label">Azioni leggendarie</label>
+          <textarea id="hb-legact" class="form-input" rows="3" placeholder="es. Coda: il drago effettua un attacco di coda">${v('legact')}</textarea></div>
         <div class="form-group"><label class="form-label">Descrizione e note</label>
           <textarea id="hb-descrizione" class="form-input" rows="4" placeholder="Aspetto, comportamento, tattiche...">${v('descrizione')}</textarea></div>`;
 
@@ -8040,8 +8105,20 @@ const Compendio = (() => {
             </select></div>
           <div class="form-group"><label class="form-label">Rarità</label>
             <select id="hb-rarita" class="form-select">
-              ${sel('rarita',[['comune','Comune'],['non comune','Non comune'],['raro','Raro'],['molto raro','Molto raro'],['leggendario','Leggendario'],['variabile','Variabile']])}
+              ${sel('rarita',[['comune','Comune'],['non comune','Non comune'],['raro','Raro'],['molto raro','Molto raro'],['leggendario','Leggendario'],['artefatto','Artefatto'],['variabile','Variabile']])}
             </select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Valore</label>
+            <input id="hb-costo" class="form-input" value="${v('costo')}" placeholder="es. 400 mo"></div>
+          <div class="form-group"><label class="form-label">Danni o CA</label>
+            <input id="hb-danni" class="form-input" value="${v('danni')}" placeholder="es. 1d8 taglienti, oppure CA +2"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label">Proprietà</label>
+            <input id="hb-proprieta" class="form-input" value="${v('proprieta')}" placeholder="es. accurata, leggera"></div>
+          <div class="form-group"><label class="form-label">Cariche</label>
+            <input id="hb-cariche" class="form-input" value="${v('cariche')}" placeholder="es. 5"></div>
         </div>
         <div class="form-row">
           <div class="form-group"><label class="form-label" style="display:flex;align-items:center;gap:6px;">
@@ -8062,7 +8139,7 @@ const Compendio = (() => {
             <input id="hb-costo" class="form-input" value="${v('costo')}" placeholder="es. 15 mo"></div>
         </div>
         <div class="form-row">
-          <div class="form-group"><label class="form-label">Danni</label>
+          <div class="form-group"><label class="form-label">Danni o CA</label>
             <input id="hb-danni" class="form-input" value="${v('danni')}" placeholder="es. 1d8 taglienti"></div>
           <div class="form-group"><label class="form-label">Peso</label>
             <input id="hb-peso" class="form-input" value="${v('peso')}" placeholder="es. 2 kg"></div>
@@ -8192,19 +8269,22 @@ const Compendio = (() => {
           allineamento: g('hb-allineamento'), gs: g('hb-gs'),
           pf: g('hb-pf'), ca: g('hb-ca'), velocita: g('hb-velocita'),
           ts: g('hb-ts'), stat1: g('hb-stat1'), stat2: g('hb-stat2'),
+          abilita: g('hb-abilita'), resistenze: g('hb-resistenze'), vulnerabilita: g('hb-vulnerabilita'), equipaggiamento: g('hb-equipaggiamento'),
+          bonus: g('hb-bonus'), reazioni: g('hb-reazioni'),
           immunitaDanni: g('hb-immunitaDanni'), immunitaCond: g('hb-immunitaCond'),
           sensi: g('hb-sensi'), lingue: g('hb-lingue'),
           tratti: g('hb-tratti'), azioni: g('hb-azioni'), legact: g('hb-legact'), descrizione: g('hb-descrizione'),
 
           classe_armatura: parseInt(g('hb-ca')) || 10,
           punti_ferita: { media: parseInt(g('hb-pf')) || 10 },
-          grado_sfida: { valore: parseFloat(g('hb-gs')) || 1 },
+          grado_sfida: { valore: Passaggio.gsNumero(g('hb-gs')) ?? 1 },
         };
         break;
       case 'magic_items':
         dati = { ...dati,
           tipo_base: g('hb-tipo_base'), rarita: g('hb-rarita'),
           sintonia: gc('hb-sintonia'), sintonia_con: g('hb-sintonia_con'),
+          costo: g('hb-costo'), danni: g('hb-danni'), proprieta: g('hb-proprieta'), cariche: g('hb-cariche'),
           descrizione: g('hb-descrizione'),
         };
         break;
@@ -10683,14 +10763,18 @@ const Generatori = {
     }
 
     const prezzoMax = { basso: 75, medio: 750, alto: 999999 };
-    const maxP = prezzoMax[livello] || 750;
+    // Quanto è ricco il posto: quanti oggetti, quanto cari, quanta magia e quante monete in cassa
+    const posto = NegoziLuogo.POSTI[document.getElementById('gen-shop-ricchezza')?.value] || NegoziLuogo.POSTI.Normale;
+    const maxP = Math.min(posto.max, (prezzoMax[livello] || 750) * posto.su);
+    const cassa = Math.round((posto.cassa[0] + Math.random() * (posto.cassa[1] - posto.cassa[0])) / 5) * 5;
 
     const raritaOk = {
       basso:  ['comune', 'common'],
       medio:  ['comune', 'common', 'non comune', 'uncommon'],
       alto:   ['comune', 'common', 'non comune', 'uncommon', 'raro', 'rara', 'rare'],
     };
-    const rarOk = raritaOk[livello] || raritaOk.medio;
+    const GRADI = [['comune', 'common'], ['non comune', 'uncommon'], ['raro', 'rara', 'rare'], ['molto raro', 'molto rara', 'very rare']];
+    const rarOk = GRADI.slice(0, Math.max(0, (raritaOk[livello] || raritaOk.medio).length > 4 ? 3 + posto.magia : livello === 'basso' ? 1 + posto.magia : 2 + posto.magia)).flat();
 
     const magicoFisso = {
       basso: [
@@ -10724,8 +10808,8 @@ const Generatori = {
     const cats = catMap[tipo] || catMap.generale;
 
     const toMo = (p, u) => {
-      if (u === 'mr') return p / 10;
-      if (u === 'ma') return p / 5;
+      if (u === 'mr') return p / 100;
+      if (u === 'ma') return p / 10;
       if (u === 'mp') return p * 10;
       return p;
     };
@@ -10746,10 +10830,10 @@ const Generatori = {
         })
         .filter(Boolean);
 
-      const fissi = magicoFisso[livello] || [];
-      pool = [...pool, ...miPool, ...fissi];
+      const fissi = (magicoFisso[livello] || []).filter(x => x.p <= maxP);
+      pool = [...pool, ...miPool.filter(x => posto.max > 1e6 || x.p <= maxP), ...fissi];
     } else if (tipo === 'speziale') {
-      pool = [...pool, ...(magicoFisso[livello]||[]).filter(x => x.n.includes('ozione') || x.n.includes('ergamena'))];
+      pool = [...pool, ...(magicoFisso[livello]||[]).filter(x => x.p <= maxP && (x.n.includes('ozione') || x.n.includes('ergamena')))];
     }
 
     if (pool.length === 0) {
@@ -10763,9 +10847,9 @@ const Generatori = {
     }
 
     const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    const count = Math.min(shuffled.length, 8 + Math.floor(Math.random() * 5));
+    const count = Math.min(shuffled.length, posto.voci + Math.floor(Math.random() * 5));
     const selected = shuffled.slice(0, count).map(i => ({
-      ...i, qty: (i.qMin||1) + Math.floor(Math.random() * ((i.qMax||1) - (i.qMin||1) + 1))
+      ...i, qty: Math.max(1, Math.round(((i.qMin||1) + Math.floor(Math.random() * ((i.qMax||1) - (i.qMin||1) + 1))) * (i.raro ? 1 : posto.qta)))
     }));
 
     const nomiNeg = {
@@ -10783,7 +10867,7 @@ const Generatori = {
     const edLabel = sistema === '5e2014' ? '2014' : '2024';
 
     el.innerHTML = `
-      <div style="font-family:var(--font-display);font-size:0.8rem;color:var(--accent-secondary-text);margin-bottom:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
+      <div data-cassa="${cassa}" style="font-family:var(--font-display);font-size:0.8rem;color:var(--accent-secondary-text);margin-bottom:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;">
         <span>${nomeNeg}${sconto ? ` <span class="badge badge-muted">${sconto}</span>` : ''}</span>
         <span style="display:flex;gap:4px;">
           <span class="badge badge-muted" style="font-size:0.6rem;">${lvLabel}</span>
@@ -16637,6 +16721,7 @@ const WikiSections = (() => {
       label: 'Luoghi', color: '#c98a24',
       fields: [
         { key: 'tipo',        label: 'Tipo di luogo',        type: 'select',  options: ['Città','Villaggio','Dungeon','Taverna','Castello','Tempio','Foresta','Regione','Paese','Porto','Torre','Altro'] },
+        { key: 'ricchezza',   label: 'Ricchezza',            type: 'select',  options: ['','Misera','Modesta','Normale','Ricca','Sfarzosa'] },
         { key: 'fondazione',  label: 'Data di fondazione',   type: 'date_inworld' },
         { key: 'regione',     label: 'Regione / Zona',       type: 'mention', hint: '@LuogoPadre' },
         { key: 'clima',       label: 'Clima / Ambiente',     type: 'short',   hint: 'es. Freddo e umido, desertico...' },
@@ -16649,7 +16734,7 @@ const WikiSections = (() => {
       ],
       getData: (camp) => (camp?.locations || []).map(l => ({
         id:l.id, nome:l.nome||l.name||'', immagine:l.immagine||'',
-        tipo:l.tipo||'', fondazione:l.fondazione||null, regione:l.regione||'', clima:l.clima||'',
+        tipo:l.tipo||'', ricchezza:l.ricchezza||'', fondazione:l.fondazione||null, regione:l.regione||'', clima:l.clima||'',
         atmosfera:l.atmosfera||l.description||'', abitanti:l.npcs||l.abitanti||'',
         punti:l.punti||'', storia:l.storia||'', pericoli:l.pericoli||'',
         segreto:l.secret||l.segreto||'', note:l.noteLibere||'', tags:l.tags||[],
@@ -16659,7 +16744,7 @@ const WikiSections = (() => {
         const locs = camp.locations || [];
         const idx = locs.findIndex(l => l.id === item.id);
         const d = { ...(idx>=0?locs[idx]:{}), id:item.id, nome:item.nome, name:item.nome,
-          immagine:item.immagine, tipo:item.tipo, fondazione:item.fondazione||null, regione:item.regione, clima:item.clima,
+          immagine:item.immagine, tipo:item.tipo, ricchezza:item.ricchezza||'', fondazione:item.fondazione||null, regione:item.regione, clima:item.clima,
           atmosfera:item.atmosfera, description:item.atmosfera,
           npcs:item.abitanti, abitanti:item.abitanti,
           punti:item.punti, storia:item.storia, pericoli:item.pericoli,
@@ -17554,7 +17639,7 @@ const WikiSections = (() => {
   // ordine di inserimento — i momenti senza sessione vanno in fondo, ordinati per creazione. ──
   const MOMENTI_TIPI = {
     '':          { color: 'var(--border-strong)', label: 'Generico' },
-    heroico:     { color: '#3f9a6b', label: 'Heroico' },
+    heroico:     { color: '#3f9a6b', label: 'Eroico' },
     tradimento:  { color: 'var(--accent-danger)', label: 'Tradimento' },
     tragedia:    { color: '#3f7fc4', label: 'Tragedia' },
     rivelazione: { color: '#8f6bc8', label: 'Rivelazione' },
@@ -23136,6 +23221,9 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/pg-da-scheda.js"></script>
 <script src="js/condividi.js"></script>
 <script src="js/boss.js"></script>
+<script src="js/gruppo.js"></script>
+<script src="js/momenti-epici.js"></script>
+<script src="js/passaggio.js"></script>
 <script src="js/durate.js"></script>
 <script src="js/qr.js"></script>
 <script src="js/schermo-tavolo.js"></script>

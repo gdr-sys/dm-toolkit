@@ -16,6 +16,16 @@ const NegoziLuogo = (() => {
   const _nomeLuogo = (l) => (l?.nome || l?.name || 'Senza nome').trim();
   let _ultimo = null;
 
+  // La ricchezza del posto cambia il negozio: tetto dei prezzi, quante voci e pezzi, gradi di magia
+  // in più o in meno, monete che il negoziante ha per comprare dal gruppo
+  const POSTI = {
+    Misera:   { max: 15,       su: 1,  voci: 3,  qta: 0.5, magia: -9, cassa: [5, 30] },
+    Modesta:  { max: 100,      su: 1,  voci: 5,  qta: 0.8, magia: -1, cassa: [40, 150] },
+    Normale:  { max: Infinity, su: 1,  voci: 8,  qta: 1,   magia: 0,  cassa: [200, 800] },
+    Ricca:    { max: Infinity, su: 4,  voci: 11, qta: 1.5, magia: 1,  cassa: [1500, 4000] },
+    Sfarzosa: { max: Infinity, su: 15, voci: 15, qta: 2,   magia: 2,  cassa: [5000, 15000] },
+  };
+
   // Legge il negozio appena generato dal risultato del generatore
   const _leggiRisultato = () => {
     const el = document.getElementById('gen-shop-result');
@@ -30,13 +40,15 @@ const NegoziLuogo = (() => {
       const n = c[0]?.querySelector('[data-nome]')?.dataset.nome || (c[0]?.textContent || '').replace(/🔗/g, '').trim();
       return { nome: n, qta: (c.length > 2 ? c[1]?.textContent : '').trim(), prezzo: (c[c.length - 1]?.textContent || '').trim() };
     }).filter(o => o.nome);
-    return oggetti.length ? { nome, oggetti } : null;
+    const cassa = Number(el.querySelector('[data-cassa]')?.dataset.cassa) || 0;
+    return oggetti.length ? { nome, oggetti, ...(cassa ? { cassa: String(cassa).replace(/\B(?=(\d{3})+$)/g, '.') + ' mo' } : {}) } : null;
   };
 
   const _aggiungiPulsante = () => {
     const el = document.getElementById('gen-shop-result');
     _ultimo = _leggiRisultato();
     if (!el || !_ultimo || el.querySelector('.nl-salva')) return;
+    if (_ultimo.cassa) { const p = document.createElement('p'); p.style.cssText = 'margin:10px 0 0;font-size:.92rem;color:var(--text-secondary);'; p.textContent = 'In cassa ha ' + _ultimo.cassa + ' per comprare dal gruppo.'; el.appendChild(p); }
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn btn-ghost btn-sm nl-salva';
@@ -72,14 +84,16 @@ const NegoziLuogo = (() => {
     const luoghi = [..._luoghi()].sort((a, b) => _nomeLuogo(a).localeCompare(_nomeLuogo(b), 'it'));
     _assicuraModale();
     document.getElementById('nl-nome').value = _ultimo.nome;
+    const scelto = document.getElementById('gen-shop-luogo')?.value || '';
     document.getElementById('nl-luogo').innerHTML = '<option value="">Nessun luogo fisso</option>' + luoghi.map(l => '<option value="' + _esc(l.id) + '">' + _esc(_nomeLuogo(l)) + '</option>').join('');
+    document.getElementById('nl-luogo').value = scelto;
     Modal.open('negozio-luogo');
   };
 
   const _salva = () => {
     const id = document.getElementById('nl-luogo').value;
     const nome = document.getElementById('nl-nome').value.trim() || _ultimo.nome;
-    const negozio = { id: 'neg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), nome, oggetti: _ultimo.oggetti, creatoAt: Date.now() };
+    const negozio = { id: 'neg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), nome, oggetti: _ultimo.oggetti, ...(_ultimo.cassa ? { cassa: _ultimo.cassa } : {}), creatoAt: Date.now() };
     if (!id) {
       App.saveActiveCampaign({ negozi: [...(_camp().negozi || []), negozio] });
       Modal.close('negozio-luogo');
@@ -87,7 +101,8 @@ const NegoziLuogo = (() => {
       const b = document.querySelector('#gen-shop-result .nl-salva'); if (b) { b.disabled = true; b.textContent = 'Salvato'; }
       return;
     }
-    const locations = _luoghi().map(l => l.id === id ? { ...l, negozi: [...(l.negozi || []), negozio], aggiornatoAt: Date.now() } : l);
+    const ricchezza = document.getElementById('gen-shop-ricchezza')?.value || '';
+    const locations = _luoghi().map(l => l.id === id ? { ...l, ricchezza: l.ricchezza || ricchezza, negozi: [...(l.negozi || []), negozio], aggiornatoAt: Date.now() } : l);
     App.saveActiveCampaign({ locations });
     Modal.close('negozio-luogo');
     const luogo = locations.find(l => l.id === id);
@@ -126,10 +141,29 @@ const NegoziLuogo = (() => {
     '</div>';
   };
 
+  // ── "In quale luogo" nel generatore: prende la ricchezza scritta nella scheda del Luogo ──
+  const _luoghiNelGeneratore = () => {
+    const r = document.getElementById('gen-shop-ricchezza'); if (!r) return;
+    let box = document.getElementById('gen-shop-dove');
+    if (!box) {
+      box = document.createElement('div'); box.id = 'gen-shop-dove'; box.className = 'form-group'; box.style.marginBottom = 'var(--space-sm)';
+      box.innerHTML = '<label class="form-label" for="gen-shop-luogo">In quale luogo (facoltativo)</label><select id="gen-shop-luogo" class="form-select"></select>';
+      r.closest('.form-row').after(box);
+      box.querySelector('select').addEventListener('change', (e) => { const l = _luoghi().find(x => x.id === e.target.value); if (l?.ricchezza) r.value = l.ricchezza; });
+    }
+    const s = box.querySelector('select'), prima = s.value, l = [..._luoghi()].sort((a, b) => _nomeLuogo(a).localeCompare(_nomeLuogo(b), 'it'));
+    box.hidden = !l.length;
+    s.innerHTML = '<option value="">Nessuno in particolare</option>' + l.map(x => '<option value="' + _esc(x.id) + '">' + _esc(_nomeLuogo(x)) + (x.ricchezza ? ' (' + _esc(x.ricchezza.toLowerCase()) + ')' : '') + '</option>').join('');
+    s.value = l.some(x => x.id === prima) ? prima : '';
+  };
+
   // ── Aggancio al generatore ──
 
   const _aggancia = () => {
     if (typeof Generatori === 'undefined' || !Generatori.rollShop) return;
+    const nav = App.navigateTo;
+    App.navigateTo = function (p) { const r = nav.apply(App, arguments); if (p === 'generatori') setTimeout(_luoghiNelGeneratore, 120); return r; };
+    _luoghiNelGeneratore();
     const orig = Generatori.rollShop;
     Generatori.rollShop = async function () {
       const r = await orig.apply(Generatori, arguments);
@@ -139,5 +173,5 @@ const NegoziLuogo = (() => {
   };
   document.addEventListener('DOMContentLoaded', () => setTimeout(_aggancia, 300));
 
-  return { scegli, rimuovi, blocco, _salva };
+  return { scegli, rimuovi, blocco, _salva, POSTI };
 })();

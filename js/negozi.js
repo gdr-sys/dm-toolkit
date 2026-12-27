@@ -144,6 +144,7 @@ const Negozi = (() => {
     const { n, loc } = trova(_id), v = vivi()[_id], ogg = n.oggetti.map((o) => v?.oggetti?.[o.id]?.qt == null ? o : { ...o, qta: v.oggetti[o.id].qt });
     $('nz-corpo').innerHTML = '<div class="nz-due"><label class="nz-c">Nome<input class="form-input" data-campo="n-nome" value="' + esc(n.nome) + '" placeholder="es. La bottega di Mirto"></label><label class="nz-c">Dove si trova<select class="form-select" id="nz-luogo"><option value="">Nessun luogo fisso</option>' + [...luoghi()].sort((a, b) => nomeL(a).localeCompare(nomeL(b), 'it')).map((l) => '<option value="' + esc(l.id) + '"' + (loc?.id === l.id ? ' selected' : '') + '>' + esc(nomeL(l)) + '</option>').join('') + '</select></label></div>' +
       '<label class="nz-c">Cosa dice chi vende<input class="form-input" data-campo="n-nota" value="' + esc(n.nota) + '" placeholder="es. Toccate pure, ma con due mani."></label>' +
+      '<label class="nz-c">Monete in cassa (lo vedi solo tu)<input class="form-input" data-campo="n-cassa" value="' + esc(n.cassa) + '" placeholder="es. 300 mo: quanto ha per comprare dal gruppo"></label>' +
       '<h3>Cosa vende</h3><div class="nz-aggiungi"><input class="form-input" id="nz-cerca" autocomplete="off" aria-label="Aggiungi un oggetto" placeholder="Aggiungi: cerca nel Compendio o scrivi un nome tuo"><div id="nz-trovati"></div></div>' +
       (ogg.length ? '<div class="nz-riga nz-capo" aria-hidden="true"><span>Oggetto</span><span>Quanti</span><span>Prezzo</span></div>' : '') + '<div id="nz-righe">' + ogg.map(rigaHtml).join('') + '</div>' +
       '<h3>Prezzi per i giocatori</h3><div class="nz-scelte" role="group" aria-label="Prezzi per i giocatori">' + PREZZI.map(([p, t]) => '<button type="button" data-nz="prezzi" data-v="' + p + '" aria-pressed="' + ((n.variazione || 0) === p) + '">' + t + '</button>').join('') + '</div><p class="nz-dice nz-sotto">Il listino resta com’è: cambia solo quello che pagano loro.</p><div id="nz-vendite">' + venditeHtml() + '</div>';
@@ -151,6 +152,7 @@ const Negozi = (() => {
   };
   const segna = (i) => i.classList.toggle('no', !!i.value.trim() && inRame(i.value) == null);
   const scrivi = (el, k) => {
+    if (k === 'n-cassa') { salva(_id, (n) => ({ ...n, cassa: el.value })); return; }
     if (k === 'n-nome' || k === 'n-nota') { const c = k.slice(2); salva(_id, (n) => ({ ...n, [c]: el.value })); if (c === 'nome') $('nz-h').textContent = el.value || 'Negozio senza nome'; if (aperto(_id)) { clearTimeout(_t); _t = setTimeout(() => nodo(_id)?.update({ [c]: el.value }), 600); } return; }
     const oid = el.closest('[data-o]').dataset.o; let o; salva(_id, (n) => ({ ...n, oggetti: n.oggetti.map((x) => x.id === oid ? (o = { ...x, [k]: el.value }) : x) }));
     if (aperto(_id)) { clearTimeout(el._t); el._t = setTimeout(() => manda(o, k), 600); }

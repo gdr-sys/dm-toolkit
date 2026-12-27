@@ -141,6 +141,7 @@ const SchermoTavolo = (() => {
     try { _fileLocale = await ImmagineHB.rimpicciolisci(f, 1920); _salva({ scena: { tipo: 'file' }, buio: false }); } catch (e) { Toast.show('Questa immagine non si apre', 'error'); }
     input.value = '';
   };
+  const testo = (titolo, t) => _salva({ scena: { tipo: 'testo', titolo, testo: t }, buio: false });
   const mandaTesto = () => { const testo = $('st-testo').value.trim(); if (!testo) { $('st-testo').focus(); return; } _salva({ scena: { tipo: 'testo', titolo: $('st-titolo').value.trim(), testo }, buio: false }); };
 
   // ── Orologi ──
@@ -419,5 +420,5 @@ const SchermoTavolo = (() => {
     document.addEventListener('campagna-cambiata', () => { _fileLocale = ''; _conNome = false; setTimeout(inviaQui, 50); });
   }
 
-  return { apri, soloAdAlcuni, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
+  return { apri, testo, soloAdAlcuni, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
 })();

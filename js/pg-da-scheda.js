@@ -19,6 +19,7 @@ const PgDaScheda = (() => {
     if ((Number(sc.ca) || 10) !== (Number(pg.ca) || 10)) d.push('CA ' + (pg.ca || 10) + ' → ' + sc.ca);
     if ((Number(sc.percezione) || 10) !== (Number(pg.percezionePassiva) || 10)) d.push('Percezione passiva ' + (pg.percezionePassiva || 10) + ' → ' + sc.percezione);
     if ((sc.classe || '') !== (pg.classe || '')) d.push('classe');
+    [['lingue', 'lingue'], ['scurovisione', 'scurovisione'], ['resistenze', 'resistenze'], ['immunita', 'immunità'], ['vulnerabilita', 'vulnerabilità']].forEach(([k, n]) => { if (typeof sc[k] === 'string' && sc[k] !== (pg[k] || '')) d.push(n); });
     return d;
   };
 
