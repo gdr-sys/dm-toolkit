@@ -4058,11 +4058,16 @@ const App = (() => {
   };
 
   const setActiveCampaign = (campaign) => {
+    // Si passa a un'altra campagna: le schede aperte si salvano nella loro e si chiudono, altrimenti
+    // resterebbero a schermo (e al salvataggio finirebbero) nella campagna nuova
+    const cambia = !!activeCampaign && activeCampaign.id !== campaign?.id;
+    if (cambia) { try { WikiSections.lasciaCampagna(!!Storage.getCampaign(activeCampaign.id)); } catch (e) { Debug.warn('lasciaCampagna: ' + e.message); } }
     _sanaLinkDriveVecchi(campaign, 0);
     _rimuoviCopieLoreVuote(campaign);
     activeCampaign = campaign;
     _lastSnapshot = _deepClone(campaign);
     Storage.setActiveCampaign(campaign ? campaign.id : null);
+    if (cambia) document.dispatchEvent(new CustomEvent('campagna-cambiata'));
 
     const nameEl = document.getElementById('sidebar-campaign-name');
     const dotEl = document.getElementById('sidebar-campaign-dot');
@@ -5305,6 +5310,8 @@ const Sessione = (() => {
 
   const rollD = (faces) => Math.floor(Math.random() * faces) + 1;
   const rollInit = (dex_mod = 0) => rollD(20) + parseInt(dex_mod || 0);
+
+  document.addEventListener('campagna-cambiata', () => { _combat = null; });
 
   const loadCombat = () => {
     const camp = App.getActiveCampaign();
@@ -17229,7 +17236,7 @@ const WikiSections = (() => {
             id:n.id, nome:n.titolo||'',
             numero:'', data:'', stato:'Giocata',
             png:'', luoghi_vis:'', obiettivi:'', successo:'', recap:'', ganci:'', xp:'', segreto:'',
-            contenuto:n.contenuto||'', tags:n.tags||[], _source:'wiki',
+            contenuto:n.contenuto||'', note:n.contenuto||'', sessioneId:n.sessioneId, tags:n.tags||[], _source:'wiki',
           }));
         return [...fromLog, ...fromWiki];
       },
@@ -17262,7 +17269,8 @@ const WikiSections = (() => {
           const wiki = camp?.wiki || { lore:[], sessioni:[] };
           if (!wiki.sessioni) wiki.sessioni = [];
           const idx = wiki.sessioni.findIndex(n => n.id===item.id);
-          const d = { id:item.id, titolo:item.nome, contenuto:item.contenuto||'',
+          const d = { id:item.id, titolo:item.nome, contenuto:(item.note !== undefined ? item.note : item.contenuto)||'',
+            ...(idx>=0 && wiki.sessioni[idx].sessioneId ? { sessioneId: wiki.sessioni[idx].sessioneId } : {}),
             tags:item.tags||[], aggiornatoAt:Date.now() };
           if (idx>=0) wiki.sessioni[idx]=d; else wiki.sessioni.unshift(d);
           App.saveActiveCampaign({ wiki });
@@ -18338,7 +18346,7 @@ const WikiSections = (() => {
   };
 
   const closeDetail = (type) => {
-
+    clearTimeout(_autosaveTimer);
     if (_currentItem && _currentItem.id === _idAppenaCreato && _voceVuota(_currentItem)) {
       clearTimeout(_autosaveTimer);
       const id = _currentItem.id;
@@ -18359,6 +18367,19 @@ const WikiSections = (() => {
   };
 
   let _idAppenaCreato = null;
+
+  // Prima di passare a un'altra campagna (salva: false se quella vecchia e' stata eliminata)
+  const lasciaCampagna = (salva) => {
+    clearTimeout(_autosaveTimer);
+    const aperta = _currentType && document.getElementById('wiki-' + _currentType + '-detail');
+    if (salva && _currentItem && aperta && aperta.style.display !== 'none' && aperta.querySelector('#ws-editor-free')) closeDetail(_currentType);
+    _currentItem = null; _currentType = null; _idAppenaCreato = null;
+    Object.keys(TYPES).forEach(t => {
+      const l = document.getElementById('wiki-' + t + '-list'), d = document.getElementById('wiki-' + t + '-detail');
+      if (l) l.style.display = '';
+      if (d) { d.style.display = 'none'; d.innerHTML = ''; }
+    });
+  };
 
   const newCard = (type) => {
     const cfg = TYPES[type];
@@ -18620,7 +18641,7 @@ const WikiSections = (() => {
     if (!showingTree) _renderLuoghiTree();
   };
 
-  return { toggleExpand, gotoHub, goto, gotoTrame, toggleLuoghiView, renderList, openCard, editCard, closeDetail,
+  return { toggleExpand, gotoHub, goto, lasciaCampagna, gotoTrame, toggleLuoghiView, renderList, openCard, editCard, closeDetail,
     newCard, deleteCard, filter, filterTag, renderCounters, init,
     _fieldChange, _dateFieldChange, _jumpToEntity, _saveAndView, _parseLinks, _manualSave,
     _refreshImgFieldPreview, _onImageFilePicked, _imgNonCaricata,
@@ -21552,6 +21573,7 @@ const CalendarioUI = (() => {
   };
 
   let _selectedGiorno = null;
+  document.addEventListener('campagna-cambiata', () => { _viewInited = false; _selectedGiorno = null; });
 
   // Gli eventi di un giorno, compresi quelli che si ripetono ogni anno o ogni mese (dalla loro data in poi)
   const _eventiDelGiorno = (giorno, mese, anno) => _getEventi().filter(e => {

@@ -122,5 +122,7 @@ const QuickView = (() => {
     _open = false;
   };
 
+  document.addEventListener('campagna-cambiata', close);
+
   return { open, close };
 })();
