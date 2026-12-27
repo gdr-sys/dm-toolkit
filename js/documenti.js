@@ -77,7 +77,7 @@ const Documenti = (() => {
         { titolo: 'Sorella mia,', corpo: `Il viaggio verso ${_art(l)} è andato peggio del previsto, ma sono vivo. ${a} mi ha trovato un letto e non fa domande, cosa che di questi tempi vale più dell'oro.\n\nSe qualcuno chiede di me, sono morto da due inverni. Di' lo stesso anche alla mamma, se puoi farlo senza piangere.\n\nTornerò quando sarà finita.`, firma: 'Tuo fratello' },
       ]);
       case 'taglia': return {
-        titolo: scegli(['Ricercato', 'Taglia', 'Vivo o morto']), soggetto: a,
+        titolo: scegli(['Si cerca', 'Taglia', 'Ricompensa']), soggetto: a,
         corpo: scegli([`Furto nei magazzini ${_diNome(l)} e ferimento di due guardie durante la fuga. Porta armi: non avvicinatevi da soli.`, `Tradimento contro ${_art(f)}. Ultimo avvistamento sulla strada per ${_art(l)}. Non ascoltate ciò che dice.`, `Furto, incendio e falsificazione di sigilli. Chiunque offra riparo sarà ritenuto complice.`, `Fuga dalle prigioni ${_diNome(l)} la notte scorsa. Segni particolari: una cicatrice sulla mano sinistra e un accento straniero.`]),
         premio: monete + ' monete d\'oro', firma: 'Per ordine ' + _diNome(f),
       };

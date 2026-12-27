@@ -110,6 +110,8 @@ input, textarea { caret-color: var(--ac); }
 
 /* ── Campi, linguette, finestre ── */
 .form-input, .form-select, .form-textarea { border-radius: 12px; background: var(--campo); border: 1px solid var(--border); font-family: var(--font-body); box-shadow: none; }
+/* La freccia dei menu a tendina: "background" qui sopra la cancellava */
+.form-select:not([multiple]) { padding-right: 38px; background-image: linear-gradient(45deg, transparent 50%, var(--text-secondary) 50%), linear-gradient(135deg, var(--text-secondary) 50%, transparent 50%); background-position: calc(100% - 20px) 55%, calc(100% - 14px) 55%; background-size: 6px 6px; background-repeat: no-repeat; }
 .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--ac); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ac) 25%, transparent); }
 .form-label { font-family: var(--font-body); }
 .tabs { background: transparent; border: 0; padding: 0; gap: 8px; flex-wrap: wrap; }

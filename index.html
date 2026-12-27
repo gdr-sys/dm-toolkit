@@ -15415,6 +15415,8 @@ const SessioniLog = (() => {
   const save = () => {
     const id = document.getElementById('sl-id').value || ('sess_' + Date.now());
     const data = {
+      // I campi scritti dalla Wiki (ganci, obiettivi, luoghi previsti...) restano
+      ...((App.getActiveCampaign()?.sessioni_log||[]).find(x=>x.id===id)||{}),
       id,
       numero:   parseInt(document.getElementById('sl-numero').value) || 1,
       titolo:   document.getElementById('sl-titolo').value.trim(),

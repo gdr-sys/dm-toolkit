@@ -115,7 +115,7 @@ const AiGiocatori = (() => {
     corpo.innerHTML =
       '<div class="cdv-sez"><div class="cdv-et">A chi</div>' + sceltaGiocatori(() => true) + '</div>' +
       '<div class="cdv-sez"><div class="cdv-et">Livello</div><div class="cdv-scelte" style="align-items:center;">' +
-        '<label class="cdv-check" for="aig-pe">PE a testa <input id="aig-pe" type="number" min="0" inputmode="numeric" class="form-input" style="width:120px;" value="' + esc(pe) + '" placeholder="nessuno"></label>' +
+        '<label class="cdv-check" for="aig-pe" style="white-space:nowrap;">PE a testa <input id="aig-pe" type="number" min="0" inputmode="numeric" class="form-input" style="width:120px;height:44px;" value="' + esc(pe) + '" placeholder="nessuno"></label>' +
         '<label class="cdv-check"><input type="checkbox" id="aig-liv"> Salgono di livello (a tappe, senza PE)</label>' +
       '</div><p class="text-muted text-sm" style="margin:6px 0 0;">Tutto è facoltativo: puoi dare solo il bottino, solo i PE o solo il livello.</p></div>' +
       '<div class="cdv-sez"><div class="cdv-et">Monete</div><div class="aig-monete">' +
