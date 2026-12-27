@@ -106,7 +106,7 @@ const ScenePlanner = (() => {
       '<button type="button" class="btn btn-ghost btn-icon" data-sp="chiudi" aria-label="Chiudi">' + ico(I.x, 16) + '</button></div><div class="modal-body" id="sp-corpo"></div><div class="modal-footer" id="sp-piede"></div></div>';
     document.body.appendChild(o);
   };
-  const apri = (id, vista) => {
+  const apri = (id, vista) => { _altro = false;
     const b = scene().find((x) => x.id === id); if (!b) return;
     _assicura(); _aperta = id;
     const scritta = pieno(b.note) || (b.copione || []).length || (b.pngIds || []).length || (b.mostra || []).length;
@@ -156,15 +156,21 @@ const ScenePlanner = (() => {
   const tastoMusica = (m) => Musica.incorpora(m.url) ? '<button type="button" class="btn btn-secondary sp-largo" data-sp="suona" data-v="' + esc(m.id) + '">' + ico(I.play, 14) + esc(m.nome) + '</button>'
     : '<a class="btn btn-secondary sp-largo" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + ico(I.play, 14) + esc(m.nome) + '</a>';
   const piede = (b, l, i) => {
-    const iniziata = camp().scenaOra === b.id, u = (b.uscite || []).map((x) => ({ se: x.se, s: l.find((y) => y.id === x.verso) })).filter((x) => x.s), dopo = l[i + 1];
+    const iniziata = camp().scenaOra === b.id, u = (b.uscite || []).map((x) => ({ se: x.se, s: l.find((y) => y.id === x.verso) })).filter((x) => x.s);
+    // Le strade non prese (le altre uscite della scena da cui si arriva) non sono "la prossima"
+    const scartate = new Set(l.filter((x) => (x.uscite || []).some((y) => y.verso === b.id)).flatMap((x) => x.uscite.map((y) => y.verso))), dopo = l.slice(i + 1).find((x) => !scartate.has(x.id));
     const im = (b.mostra || []).map(immagine).filter(Boolean)[0], fa = [im && b.subito !== false && 'mostra l\'immagine', b.brano && brano(b.brano) && Musica.incorpora(brano(b.brano).url) && 'fa partire la musica'].filter(Boolean);
     const vai = (s, se, k) => '<button type="button" class="btn ' + k + ' sp-vai" data-sp="vai" data-v="' + s.id + '"><span>' + (se ? '<small>Se ' + esc(se) + '</small>' : '<small>Prossima scena</small>') + esc(titolo(s)) + '</span>' + ico(I.avanti) + '</button>';
     if (!iniziata) return (fa.length ? '<span class="sp-salvato">' + esc(fa.join(' e ').replace(/^./, (c) => c.toUpperCase())) + '</span>' : '') + '<button type="button" class="btn btn-primary" data-sp="inizia">' + (b.fatta ? 'Riprendi la scena' : 'Inizia la scena') + '</button>';
-    const solo = u.length === 1 && (!dopo || u[0].s === dopo);
-    if (u.length) return u.map((x) => vai(x.s, x.se, solo ? 'btn-primary' : 'btn-secondary')).join('') + (dopo && !u.some((x) => x.s === dopo) ? vai(dopo, '', 'btn-secondary') : '');
-    return dopo ? vai(dopo, '', 'btn-primary') : '<span class="sp-salvato">È l\'ultima scena in scaletta</span><button type="button" class="btn btn-primary" data-sp="finita">Segna come giocata</button>';
+    if (_altro) return '<div class="sp-altro"><p>Dove si va?</p><button type="button" class="btn btn-primary sp-vai" data-sp="improvvisa"><span><small>Non l\'avevo prevista</small>Improvvisa una scena</span>' + ico(I.avanti) + '</button>' + l.filter((x) => x.id !== b.id && !u.some((y) => y.s === x)).map((x) => vai(x, '', 'btn-secondary').replace('<small>Prossima scena</small>', x.fatta ? '<small>Già giocata</small>' : '')).join('') + '<button type="button" class="btn btn-ghost" data-sp="altro">Indietro</button></div>';
+    const altro = '<button type="button" class="btn btn-ghost" data-sp="altro">' + (u.length ? 'Fanno altro' : 'Un\'altra scena') + '</button>';
+    const solo = u.length === 1;
+    if (u.length) return u.map((x) => vai(x.s, x.se, solo ? 'btn-primary' : 'btn-secondary')).join('') + altro;
+    return dopo ? altro + vai(dopo, '', 'btn-primary') : '<span class="sp-salvato">È l\'ultima scena in scaletta</span>' + altro + '<button type="button" class="btn btn-primary" data-sp="finita">Segna come giocata</button>';
   };
+  let _altro = false;
   const inizia = (id) => {
+    _altro = false;
     const ora = camp().scenaOra;
     salva(scene().map((b) => b.id === ora && b.id !== id ? { ...b, fatta: true } : b.id === id ? { ...b, fatta: false } : b));
     App.saveActiveCampaign({ scenaOra: id });
@@ -218,7 +224,7 @@ const ScenePlanner = (() => {
         (scelte.length ? '<label class="st-check"><input type="checkbox" data-sps="subito"' + (b.subito !== false ? ' checked' : '') + '> Mostra la prima appena inizio la scena</label>' : '') +
         '<div class="sp-coppia pari">' + campo('Musica', pl.length ? '<select class="form-select" data-sps="brano"><option value="">Nessuna</option>' + pl.map((p) => '<optgroup label="' + esc(p.nome) + '">' + opz(p.tracce.map((t) => [t.id, t.nome]), b.brano) + '</optgroup>').join('') + '</select>' : '<button type="button" class="btn btn-ghost" data-sp="playlist">Prepara prima una playlist</button>') +
         campo('Scontro', salvati.length + inc.length ? '<select class="form-select" data-sps="scontro"><option value="">Nessuno</option>' + (salvati.length ? '<optgroup label="Scontri salvati">' + opz(salvati.map((s) => ['salvato|' + s.id, nome(s) || 'Scontro']), b.scontro) + '</optgroup>' : '') + (inc.length ? '<optgroup label="Incontri della Wiki">' + opz(inc.map((s) => ['wiki|' + s.id, nome(s)]), b.scontro) + '</optgroup>' : '') + '</select>' : '<span class="sp-aiuto">Salva uno scontro in Sessione, o scrivi un incontro nella Wiki, e lo colleghi qui.</span>') + '</div></section>' +
-      (altre.length ? '<section><h3>E poi?</h3><p class="sp-aiuto">Senza scelte si passa alla scena dopo. Se la storia può dividersi, scrivi qui le strade.</p>' + (b.uscite || []).map((u, i) => '<div class="sp-uscita">' + campo('Se…', '<input class="form-input" autocomplete="off" data-spu="' + i + '|se" value="' + esc(u.se) + '" placeholder="es. seguono il frate">') + campo('Vai a', '<select class="form-select" data-spu="' + i + '|verso"><option value="">Scegli la scena</option>' + opz(altre.map((x) => [x.id, titolo(x)]), u.verso) + '</select>') + '<button type="button" class="btn btn-ghost sp-tondo" data-sp="uvia" data-v="' + i + '" aria-label="Elimina questa strada">' + ico(I.via, 16) + '</button></div>').join('') +
+      (true ? '<section><h3>E poi?</h3><p class="sp-aiuto">Senza scelte si passa alla scena dopo. Se il gruppo può fare cose diverse, aggiungi una strada per ognuna: al tavolo diventano pulsanti.</p>' + (b.uscite || []).map((u, i) => '<div class="sp-uscita">' + campo('Se…', '<input class="form-input" autocomplete="off" data-spu="' + i + '|se" value="' + esc(u.se) + '" placeholder="es. seguono il frate">') + campo('Vai a', '<select class="form-select" data-spu="' + i + '|verso"><option value="">Scegli la scena</option>' + opz([...altre.map((x) => [x.id, titolo(x)]), ['+', 'Crea una scena nuova']], u.verso) + '</select>') + '<button type="button" class="btn btn-ghost sp-tondo" data-sp="uvia" data-v="' + i + '" aria-label="Elimina questa strada">' + ico(I.via, 16) + '</button></div>').join('') +
         '<button type="button" class="btn btn-secondary" data-sp="uscita">Aggiungi una strada</button></section>' : '') +
       '<section class="sp-fondo">' + campo('Questa scena sta in', '<select class="form-select" data-spc="sposta">' + opz([...sessioni().map((s) => [s.id, nomeSess(s)]), ['libere', 'Scene libere, senza sessione']], dove()) + '</select>') +
         '<div class="sp-tasti">' + (b.fatta ? '<button type="button" class="btn btn-ghost" data-sp="dagiocare">Segna da giocare</button>' : '') + '<button type="button" class="btn btn-ghost" data-sp="duplica">Duplica</button><button type="button" class="btn btn-ghost sp-rosso" data-sp="elimina">Elimina la scena</button></div></section></div>';
@@ -257,6 +263,8 @@ const ScenePlanner = (() => {
     bsu: (v) => { cambia((b) => ({ copione: sposta(b.copione, v, -1) })); ridisegna(); }, bgiu: (v) => { cambia((b) => ({ copione: sposta(b.copione, v, 1) })); ridisegna(); },
     bvia: (v) => { const x = scena().copione.find((y) => y.id === v), via = () => { cambia((b) => ({ copione: b.copione.filter((y) => y.id !== v) })); ridisegna(); };
       if (pieno(x.testo) || pieno(x.si) || pieno(x.no) || x.se || x.per) openConfirmModal('Eliminare questo pezzo?', 'Il testo che hai scritto viene perso.', via, 'Elimina'); else via(); },
+    altro: () => { _altro = !_altro; disegna(); },
+    improvvisa: () => { const n = { id: uid('sc'), titolo: 'Scena improvvisata', tipo: 'libero', note: '', principale: false }, l = [...scene()]; l.splice(l.findIndex((b) => b.id === _aperta) + 1, 0, n); salva(l); inizia(n.id); _vista = 'modifica'; disegna(); const t = $('sp-corpo').querySelector('input'); if (t) { t.focus(); t.select?.(); } },
     uscita: () => { cambia((b) => ({ uscite: [...(b.uscite || []), { se: '', verso: '' }] })); ridisegna(); },
     uvia: (v) => { cambia((b) => ({ uscite: b.uscite.filter((x, i) => i !== +v) })); ridisegna(); },
     playlist: () => { Modal.close('scena'); App.navigateTo('musica'); },
@@ -279,7 +287,9 @@ const ScenePlanner = (() => {
       return k === 'luogoId' || k === 'tipo';
     }
     if (t.dataset.spb) { const [id, k] = t.dataset.spb.split('|'); cambia((b) => ({ copione: (b.copione || []).map((x) => x.id === id ? { ...x, [k]: v } : x) })); return k === 'pngId'; }
-    if (t.dataset.spu) { const [i, k] = t.dataset.spu.split('|'); cambia((b) => ({ uscite: (b.uscite || []).map((x, j) => j === +i ? { ...x, [k]: v } : x) })); }
+    if (t.dataset.spu) { const [i, k] = t.dataset.spu.split('|');
+      if (k === 'verso' && v === '+') { const u = scena().uscite[+i], n = { id: uid('sc'), titolo: (u.se || 'Nuova scena').replace(/^./, (c) => c.toUpperCase()), tipo: 'libero', note: '', principale: false }, l = [...scene()]; l.splice(l.findIndex((b) => b.id === _aperta) + 1 + (scena().uscite || []).filter((x) => x.verso).length, 0, n); salva(l); cambia((b) => ({ uscite: b.uscite.map((x, j) => j === +i ? { ...x, verso: n.id } : x) })); ridisegna(); Toast.show('Creata "' + n.titolo + '": la trovi in scaletta da completare', 'success', 3500); return; }
+      cambia((b) => ({ uscite: (b.uscite || []).map((x, j) => j === +i ? { ...x, [k]: v } : x) })); }
     return false;
   };
   // Mentre si scrive si salva poco dopo l'ultima lettera; uscendo dal campo subito
@@ -335,6 +345,7 @@ const ScenePlanner = (() => {
       .sp-aggiungi { display:flex; flex-wrap:wrap; gap:8px; align-items:center; } .sp-aggiungi > span { flex-basis:100%; font-weight:600; font-size:0.92rem; color:var(--text-secondary); }
       .sp-idee { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; font-size:0.92rem; color:var(--text-secondary); } .sp-luogo { justify-self:start; }
       .sp-aiuto { margin:0; font-size:0.92rem; line-height:1.5; color:var(--text-secondary); font-weight:400; }
+      .sp-altro { flex:1; min-width:0; display:grid; gap:8px; max-height:46dvh; overflow-y:auto; } .sp-altro p { margin:0; font:400 1.25rem var(--font-titoli); } .sp-altro .btn { width:100%; } .sp-altro .btn-ghost { min-height:44px; }
       .sp-uscita { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px; gap:10px; align-items:end; } @media (max-width:560px) { .sp-uscita { grid-template-columns:minmax(0,1fr) 44px; } .sp-uscita .sp-campo:first-child { grid-column:1 / -1; } }
       .sp-fondo { padding-top:4px; } .sp-rosso.btn { color:var(--danger-text); }
       #quick-view-panel { z-index:1100; }
