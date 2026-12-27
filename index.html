@@ -1598,19 +1598,6 @@
           <div id="wiki-tag-bar" style="display:none;padding:4px 16px;border-top:1px solid var(--border);font-size:0.72rem;background:var(--bg-primary);flex-shrink:0;flex-wrap:wrap;gap:4px;"></div>
         </div>
 
-        <!-- Grafo visivo nodi -->
-        <div id="wiki-grafo-panel" style="display:none;flex:1;flex-direction:column;min-width:0;position:relative;">
-          <div style="padding:8px 16px;font-size:0.72rem;color:var(--text-muted);border-bottom:1px solid var(--border);background:var(--bg-secondary);flex-shrink:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;">
-            <span>Clicca un nodo per aprirlo · Trascina per spostare · Scroll per zoom</span>
-            <label style="display:flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="grafo-show-wiki" checked onchange="WikiGrafo.render()"> Note</label>
-            <label style="display:flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="grafo-show-png" checked onchange="WikiGrafo.render()"> PNG</label>
-            <label style="display:flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="grafo-show-luoghi" checked onchange="WikiGrafo.render()"> Luoghi</label>
-            <label style="display:flex;align-items:center;gap:3px;cursor:pointer;"><input type="checkbox" id="grafo-show-fazioni" checked onchange="WikiGrafo.render()"> Fazioni</label>
-            <button class="btn btn-ghost btn-sm" onclick="WikiGrafo.render()" style="margin-left:auto;font-size:0.72rem;">↻ Aggiorna</button>
-          </div>
-          <svg id="wiki-grafo-svg" style="flex:1;width:100%;min-height:400px;background:var(--bg-primary);cursor:grab;"></svg>
-        </div>
-
         <!-- Pannello risultati ricerca (overlay) -->
         <div id="wiki-search-results" style="display:none;position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg-primary);z-index:10;overflow-y:auto;padding:16px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
@@ -1620,6 +1607,14 @@
           <div id="wiki-search-list"></div>
         </div>
       </div>
+    </section>
+
+    <!-- Grafo dei collegamenti (js/wiki-strumenti.js) -->
+    <section class="page" id="page-wiki-grafo">
+      <div class="ws-testa"><h1>Grafo</h1><button type="button" class="btn btn-secondary btn-sm" onclick="WikiGrafo.render()">Inquadra tutto</button><button type="button" class="btn btn-ghost btn-sm" onclick="WikiSections.gotoHub()">Torna alla Wiki</button></div>
+      <div id="grafo-filtri"></div>
+      <div class="ws-tela"><svg id="wiki-grafo-svg" role="group" aria-label="Grafo dei collegamenti della campagna"></svg><div id="grafo-vuoto" hidden></div></div>
+      <div class="text-muted text-sm">Tocca una voce per aprirla, trascinala per spostarla. Per ingrandire usa due dita o la rotellina.</div>
     </section>
 
     <!-- Hub Wiki — panoramica con tutte le voci, per non doverle scoprire scorrendo la sidebar -->
@@ -1719,6 +1714,20 @@
         <div style="margin-top:24px;">
           <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:8px;">Strumenti</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <div class="card" role="button" tabindex="0" style="cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:10px;border-style:dashed;" onclick="WikiGrafo.apri()" onkeydown="if(event.key==='Enter'){this.click()}">
+              <span style="color:var(--text-muted);"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="8" r="2.5"/><circle cx="11" cy="19" r="2.5"/><path d="M7.4 6.4l9.1 1.3M6 8.300l4 8.300M17.700 10.100l-5.300 6.900"/></svg></span>
+              <div>
+                <div style="font-weight:600;font-size:0.82rem;">Grafo</div>
+                <div style="font-size:0.7rem;color:var(--text-muted);">Vedi come sono collegate le voci della campagna</div>
+              </div>
+            </div>
+            <div class="card" role="button" tabindex="0" style="cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:10px;border-style:dashed;" onclick="WikiTemplate.apri()" onkeydown="if(event.key==='Enter'){this.click()}">
+              <span style="color:var(--text-muted);"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/></svg></span>
+              <div>
+                <div style="font-weight:600;font-size:0.82rem;">Template</div>
+                <div style="font-size:0.7rem;color:var(--text-muted);">Testi già impostati per le tue note</div>
+              </div>
+            </div>
             <div class="card" style="cursor:pointer;padding:12px 16px;display:flex;align-items:center;gap:10px;border-style:dashed;" onclick="WikiImport.open()">
               <span style="color:var(--text-muted);"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
               <div>
@@ -3882,6 +3891,7 @@ const App = (() => {
     'wiki-fazioni':  { label: 'Fazioni',  icon: '', navItem: false, requiresCampaign: true },
     'wiki-lore':     { label: 'Lore',     icon: '', navItem: false, requiresCampaign: true },
     'wiki-sessioni': { label: 'Sessioni', icon: '', navItem: false, requiresCampaign: true },
+    'wiki-grafo':    { label: 'Grafo',    icon: '', navItem: false, requiresCampaign: true },
     trame:          { label: 'Trame',    icon: '', navItem: true,  requiresCampaign: true  },
     'wiki-quest':   { label: 'Quest',    icon: '', navItem: false, requiresCampaign: true  },
     'wiki-pg':      { label: 'PG',       icon: '', navItem: false, requiresCampaign: true  },
@@ -3957,6 +3967,7 @@ const App = (() => {
           try { WikiDM.init(); } catch(e) { Debug.warn('WikiDM: ' + e); }
         }));
         break;
+    case 'wiki-grafo':
     case 'wiki-hub': {
         const tb = document.getElementById('wiki-section-tabbar');
         if (tb) tb.style.display = 'none';
@@ -11773,6 +11784,7 @@ const WikiDM = (() => {
     toggleViewMode: () => { _wikiViewMode = _wikiViewMode === 'view' ? 'edit' : 'view'; _applyViewMode(); },
     getCurrentNote: () => { const w = _getWiki(); return (w[_section]||[]).find(n => n.id === _noteId) || null; },
     toggleCompendioSync: (enabled) => { if (_noteId) _syncWikiToCompendio(_noteId, enabled); },
+    _predefiniti: () => [..._builtinTemplates(), ..._extraTemplates()],
     _createFromTpl, _clickNote, _clickTemplate, _openResult,
     get _section() { return _section; },
     get _noteId()  { return _noteId; },
@@ -12346,146 +12358,6 @@ const _timeAgo = (ts) => {
   if (h < 24) return h + 'h fa';
   return d + 'g fa';
 };
-
-const WikiGrafo = (() => {
-  let _sim = null;
-  const C = { wiki:'#3f7fc4', sessione:'#8f6bc8', png:'#3f9a6b', luogo:'#c98a24', fazione:'#cf5450' };
-  const I = { wiki:'', sessione:'', png:'', luogo:'', fazione:'' };
-
-  const _build = () => {
-    const camp = App.getActiveCampaign();
-    const wiki = camp?.wiki || {};
-    const nodes = [], links = [], map = {};
-    const showWiki = document.getElementById('grafo-show-wiki')?.checked !== false;
-    const showPng  = document.getElementById('grafo-show-png')?.checked !== false;
-    const showLoc  = document.getElementById('grafo-show-luoghi')?.checked !== false;
-    const showFaz  = document.getElementById('grafo-show-fazioni')?.checked !== false;
-
-    const add = (id, label, tipo, ref) => {
-      if (!map[id]) { const n={id,label,tipo,ref,deg:0}; nodes.push(n); map[id]=n; }
-      return map[id];
-    };
-    const visti = new Set();
-    const link = (s,t) => {
-      const chiave = s < t ? s+'|'+t : t+'|'+s;
-      if(map[s]&&map[t]&&s!==t&&!visti.has(chiave)){ visti.add(chiave); links.push({source:s,target:t}); map[s].deg++; map[t].deg++; }
-    };
-
-    if (showWiki) ['lore','sessioni'].forEach(sec => (wiki[sec]||[]).forEach(n => add('w_'+n.id, n.titolo||'—', sec==='sessioni'?'sessione':'wiki', {sec,id:n.id})));
-    if (showPng)  (camp?.npcs||[]).forEach(n => add('p_'+n.id, n.name||n.nome||'', 'png', {id:n.id}));
-    if (showLoc)  (camp?.locations||[]).forEach(l => add('l_'+l.id, l.nome||'', 'luogo', {id:l.id}));
-    if (showFaz)  (camp?.factions||[]).forEach(f => add('f_'+f.id, f.nome||'', 'fazione', {id:f.id}));
-
-    ['lore','sessioni'].forEach(sec => (wiki[sec]||[]).forEach(n => {
-      const src = 'w_'+n.id;
-      [...(n.contenuto||'').matchAll(/data-link="([^"]+)"/g)].forEach(m => {
-        const key=m[1], tipo=key.startsWith('png:')?'png':key.startsWith('luogo:')?'luogo':key.startsWith('fazione:')?'fazione':'wiki';
-        const nome=tipo==='wiki'?key:key.slice({png:4,luogo:6,fazione:8}[tipo]);
-        if (tipo==='png') { const x=(camp?.npcs||[]).find(x=>(x.name||x.nome||'')===nome); if(x)link(src,'p_'+x.id); }
-        else if (tipo==='luogo') { const x=(camp?.locations||[]).find(x=>x.nome===nome); if(x)link(src,'l_'+x.id); }
-        else if (tipo==='fazione') { const x=(camp?.factions||[]).find(x=>x.nome===nome); if(x)link(src,'f_'+x.id); }
-        else ['lore','sessioni'].forEach(s=>{ const x=(wiki[s]||[]).find(x=>x.titolo===nome); if(x)link(src,'w_'+x.id); });
-      });
-    }));
-    if (showPng&&showFaz) (camp?.npcs||[]).forEach(n=>{ if(n.factionId)link('p_'+n.id,'f_'+n.factionId); });
-
-    // I campi @menzione delle schede (sede, fazione, regione, leader) sono legami veri quanto i link nelle note
-    const nomi = (v) => String(v||'').split(/[,;]/).map(s=>s.trim().replace(/^@/,'').toLowerCase()).filter(Boolean);
-    const cerca = (lista, nome, pref) => { const x=(lista||[]).find(e=>(e.nome||e.name||'').trim().toLowerCase()===nome); return x ? pref+x.id : null; };
-    const lega = (src, valore, lista, pref) => nomi(valore).forEach(nome => { const t=cerca(lista,nome,pref); if(t)link(src,t); });
-    (camp?.npcs||[]).forEach(n => {
-      lega('p_'+n.id, n.sede||n.location, camp?.locations, 'l_');
-      lega('p_'+n.id, n.fazione, camp?.factions, 'f_');
-    });
-    (camp?.locations||[]).forEach(l => lega('l_'+l.id, l.regione, camp?.locations, 'l_'));
-    (camp?.factions||[]).forEach(f => {
-      lega('f_'+f.id, f.sede, camp?.locations, 'l_');
-      lega('f_'+f.id, f.leader, camp?.npcs, 'p_');
-    });
-    return {nodes,links};
-  };
-
-  const _open = (d) => {
-    if (d.tipo==='wiki'||d.tipo==='sessione') { WikiSections.apriNota(d.tipo==='sessione'?'sessioni':'lore', d.ref.id); }
-    else if (d.tipo==='png') { WikiSections.goto('png'); setTimeout(()=>WikiSections.openCard('png', d.ref.id),150); }
-    else if (d.tipo==='luogo') { WikiSections.goto('luoghi'); setTimeout(()=>WikiSections.openCard('luoghi', d.ref.id),150); }
-    else if (d.tipo==='fazione') { WikiSections.goto('fazioni'); setTimeout(()=>WikiSections.openCard('fazioni', d.ref.id),150); }
-  };
-
-  const render = () => {
-    const svg = document.getElementById('wiki-grafo-svg');
-    if (!svg) return;
-
-    if (!svg.clientWidth) {
-      setTimeout(() => render(), 100);
-      return;
-    }
-    const {nodes,links} = _build();
-    const W = svg.clientWidth || 800, H = Math.max(svg.clientHeight, 400);
-    while (svg.firstChild) svg.removeChild(svg.firstChild);
-
-    if (!nodes.length) {
-      const t=document.createElementNS('http://www.w3.org/2000/svg','text');
-      t.setAttribute('x',W/2);t.setAttribute('y',H/2);t.setAttribute('text-anchor','middle');
-      t.setAttribute('fill','#555');t.setAttribute('font-size','14');
-      t.textContent='Nessun nodo — crea note con [[link]] per popolare il grafo';
-      svg.appendChild(t); return;
-    }
-
-    if (typeof d3==='undefined') {
-
-      const r=Math.min(W,H)*0.35, cx=W/2, cy=H/2;
-      nodes.forEach((n,i)=>{ n.x=cx+r*Math.cos(i/nodes.length*2*Math.PI-Math.PI/2); n.y=cy+r*Math.sin(i/nodes.length*2*Math.PI-Math.PI/2); });
-      links.forEach(l=>{ const s=nodes.find(n=>n.id===l.source),t=nodes.find(n=>n.id===l.target); if(!s||!t)return;
-        const ln=document.createElementNS('http://www.w3.org/2000/svg','line');
-        ln.setAttribute('x1',s.x);ln.setAttribute('y1',s.y);ln.setAttribute('x2',t.x);ln.setAttribute('y2',t.y);
-        ln.setAttribute('stroke','#444');ln.setAttribute('stroke-width','1.5');svg.appendChild(ln); });
-      nodes.forEach(n=>{ const c=document.createElementNS('http://www.w3.org/2000/svg','circle');
-        c.setAttribute('cx',n.x);c.setAttribute('cy',n.y);c.setAttribute('r',18);c.setAttribute('fill',C[n.tipo]||'#888');
-        c.style.cursor='pointer';c.onclick=()=>_open(n);svg.appendChild(c); });
-      return;
-    }
-
-    if (_sim) _sim.stop();
-    const d3svg=d3.select(svg);
-    const g=d3svg.append('g');
-    d3svg.call(d3.zoom().scaleExtent([0.2,4]).on('zoom',e=>g.attr('transform',e.transform)));
-    const defs=d3svg.append('defs');
-    defs.append('marker').attr('id','arr').attr('viewBox','0 -5 10 10').attr('refX',22).attr('refY',0)
-      .attr('markerWidth',5).attr('markerHeight',5).attr('orient','auto')
-      .append('path').attr('d','M0,-5L10,0L0,5').style('fill','var(--text-muted)');
-
-    const lnk=g.append('g').selectAll('line').data(links).enter().append('line')
-      .style('stroke','var(--text-muted)').attr('stroke-width',1.5).attr('marker-end','url(#arr)').attr('opacity',0.7);
-
-    const nd=g.append('g').selectAll('g').data(nodes).enter().append('g').attr('cursor','pointer')
-      .call(d3.drag()
-        .on('start',(e,d)=>{if(!e.active)_sim.alphaTarget(0.3).restart();d.fx=d.x;d.fy=d.y;})
-        .on('drag', (e,d)=>{d.fx=e.x;d.fy=e.y;})
-        .on('end',  (e,d)=>{if(!e.active)_sim.alphaTarget(0);d.fx=null;d.fy=null;}))
-      .on('click',(e,d)=>_open(d));
-
-    nd.append('circle').attr('r',d=>Math.max(16,12+d.deg*3))
-      .attr('fill',d=>C[d.tipo]||'#888').attr('fill-opacity',0.85)
-      .style('stroke','var(--bg-primary)').attr('stroke-width',2);
-    nd.append('text').attr('text-anchor','middle').attr('dy','0.35em').attr('font-size','12').text(d=>I[d.tipo]||'');
-    nd.append('text').attr('text-anchor','middle').attr('dy',d=>Math.max(16,12+d.deg*3)+13)
-      .style('fill','var(--text-secondary)').attr('font-size','10').text(d=>d.label.length>16?d.label.slice(0,14)+'…':d.label);
-
-    _sim=d3.forceSimulation(nodes)
-      .force('link',d3.forceLink(links).id(d=>d.id).distance(150).strength(0.5))
-      .force('charge',d3.forceManyBody().strength(-620))
-      .force('center',d3.forceCenter(W/2,H/2))
-      .force('x',d3.forceX(W/2).strength(0.04))   // i nodi senza legami non scappano fuori dalla vista
-      .force('y',d3.forceY(H/2).strength(0.07))
-      .force('collision',d3.forceCollide(48))
-      .on('tick',()=>{
-        lnk.attr('x1',d=>d.source.x).attr('y1',d=>d.source.y).attr('x2',d=>d.target.x).attr('y2',d=>d.target.y);
-        nd.attr('transform',d=>'translate('+d.x+','+d.y+')');
-      });
-  };
-  return { render };
-})();
 
 const wikiInsertImage = () => {
   _saveEditorCaret();
@@ -17778,7 +17650,8 @@ const WikiSections = (() => {
       })() : '') +
 
       '<div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;margin-bottom:16px;">' +
-        '<div style="padding:8px 12px;border-bottom:1px solid var(--border);font-size:0.68rem;font-family:var(--font-display);text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);">Note libere</div>' +
+        '<div style="padding:8px 12px;border-bottom:1px solid var(--border);font-size:0.68rem;font-family:var(--font-display);text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);display:flex;align-items:center;justify-content:space-between;gap:8px;">Note libere' +
+          (isEdit ? '<button type="button" class="btn btn-ghost btn-sm" onclick="WikiTemplate.scegli()">Usa un template</button>' : '') + '</div>' +
         (isEdit ?
           '<div style="display:flex;flex-wrap:wrap;gap:2px;padding:4px 8px;border-bottom:1px solid var(--border);background:var(--bg-secondary);">' +
           '<button class="nc-tb" onclick="wikiF(\'bold\')"><b>B</b></button>' +
@@ -23472,6 +23345,7 @@ document.addEventListener('DOMContentLoaded', initMobileNav);
 <script src="js/schermo-acceso.js"></script>
 <script src="js/wiki-import.js"></script>
 <script src="js/immagine-homebrew.js"></script>
+<script src="js/wiki-strumenti.js"></script>
 <script src="js/importa-lettori.js"></script>
 <script src="js/importa-app.js"></script>
 <script src="js/wiki-trash-ui.js"></script>

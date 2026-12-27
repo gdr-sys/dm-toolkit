@@ -127,7 +127,7 @@ const EditorTesto = (() => {
     '#cs-recap', '#mappa-pin-note', '#esa-nota-testo',
   ];
   const GIA_CON_PICKER = ['ws-editor-free'];
-  const DIV_RICCHI = ['#nm-trait', '#nm-secret', '#ws-editor-free', '#trama-corpo', '#trama-note'];
+  const DIV_RICCHI = ['#nm-trait', '#nm-secret', '#ws-editor-free', '#trama-corpo', '#trama-note', '#wt-corpo'];
 
   const COLORI = [
     ['Rosso', '#d4574e'], ['Arancio', '#d98a1f'], ['Verde', '#3f9a6b'],
