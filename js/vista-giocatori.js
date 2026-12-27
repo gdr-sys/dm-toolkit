@@ -55,6 +55,8 @@ const VistaGiocatori = (() => {
     snap.luoghi = luoghi.map(l => ({ nome: _nome(l), tipo: l.tipo || '', descrizione: Testo.semplice(l.atmosfera || l.description || '').slice(0, 2000), immagine: _immagine(l.immagine) }));
     snap.png = (c.npcs || []).filter(n => s.png.includes(n.id)).map(n => ({ nome: _nome(n), ruolo: n.ruolo || n.job || '', razza: n.razza || n.race || '', aspetto: Testo.semplice(n.apparenza || '').slice(0, 1500), immagine: _immagine(n.immagine) }));
     snap.documenti = (c.wiki?.lore || []).filter(n => s.lore.includes(n.id)).map(n => ({ titolo: n.titolo || '', html: _testoSicuro(n.contenuto).slice(0, 20000) }));
+    const regole = typeof SessioneZero !== 'undefined' ? SessioneZero.pacchetto() : null;
+    if (regole) snap.regole = regole;
     const nomiLuoghi = new Set(luoghi.map(l => l.id));
     snap.mappe = (c.mappe || []).filter(m => s.mappe.includes(m.id) && _immagine(m.immagine)).map(m => ({
       nome: m.nome || 'Mappa', immagine: _immagine(m.immagine),
@@ -183,6 +185,13 @@ const VistaGiocatori = (() => {
 
   const _sezione = (titolo, html) => html ? '<section style="margin-top:22px;"><h2 style="font-family:var(--font-display);font-size:1.05rem;border-bottom:1px solid var(--border);padding-bottom:6px;margin:0 0 10px;">' + titolo + '</h2>' + html + '</section>' : '';
 
+  const _regole = (r) => !r ? '' : '<div style="line-height:1.6;font-size:0.95rem;display:flex;flex-direction:column;gap:10px;">' +
+    (r.note ? '<div style="white-space:pre-line;">' + _esc(r.note) + '</div>' : '') +
+    (r.aspettative ? '<div>' + r.aspettative.map(x => '<div>' + _esc(x.nome) + ': <strong>' + _esc(x.valore) + '</strong></div>').join('') + '</div>' : '') +
+    (r.linee ? '<div><strong>Linee, non compaiono mai:</strong> ' + r.linee.map(_esc).join(', ') + '</div>' : '') +
+    (r.veli ? '<div><strong>Veli, solo fuori scena:</strong> ' + r.veli.map(_esc).join(', ') + '</div>' : '') +
+    (r.strumenti ? '<div>' + r.strumenti.map(x => '<p style="margin:0 0 6px;"><strong>' + _esc(x.nome) + '.</strong> ' + _esc(x.testo) + '</p>').join('') + '</div>' : '') + '</div>';
+
   const _paginaHTML = (d) => {
     if (!d || d.chiusa) return '<div style="max-width:640px;margin:15vh auto;text-align:center;padding:20px;color:var(--text-secondary);font-family:var(--font-body);">Il master non sta condividendo nulla in questo momento.</div>';
     const card = (img, titolo, sotto, testo) => '<div style="display:flex;gap:12px;padding:12px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-card);">' +
@@ -194,6 +203,7 @@ const VistaGiocatori = (() => {
       '<div style="font-size:0.75rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);">Per i giocatori</div>' +
       '<h1 style="font-family:var(--font-display);font-size:1.6rem;margin:2px 0 0;">' + _esc(d.nome) + '</h1>' +
       _sezione('Nella sessione precedente', d.previously ? '<div style="white-space:pre-line;line-height:1.65;font-size:0.95rem;">' + _esc(d.previously) + '</div>' : '') +
+      _sezione('Regole del tavolo', _regole(d.regole)) +
       _sezione('Diario delle sessioni', (d.sessioni || []).map(x => '<details style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:8px 12px;margin-bottom:6px;background:var(--bg-card);"><summary style="cursor:pointer;font-family:var(--font-display);">Sessione ' + x.numero + (x.titolo ? ' — ' + _esc(x.titolo) : '') + '</summary><div style="white-space:pre-line;line-height:1.6;margin-top:6px;font-size:0.9rem;">' + _esc(x.recap) + '</div></details>').join('')) +
       _sezione('Luoghi', (d.luoghi || []).length ? griglia(d.luoghi.map(l => card(l.immagine, l.nome, l.tipo, l.descrizione)).join('')) : '') +
       _sezione('Personaggi', (d.png || []).length ? griglia(d.png.map(n => card(n.immagine, n.nome, [n.razza, n.ruolo].filter(Boolean).join(' · '), n.aspetto)).join('')) : '') +

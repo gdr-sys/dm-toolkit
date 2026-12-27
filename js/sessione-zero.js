@@ -14,7 +14,8 @@ const SessioneZero = (() => {
   const _esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const _camp = () => (typeof App !== 'undefined' ? App.getActiveCampaign() : null);
   const _dati = () => ({ linee: [], veli: [], aspettative: {}, strumenti: ['cartaX', 'linee'], ...(_camp()?.sessioneZero || {}) });
-  const _salva = (patch) => App.saveActiveCampaign({ sessioneZero: { ..._dati(), ...patch, aggiornatoAt: Date.now() } });
+  const _salva = (patch) => { App.saveActiveCampaign({ sessioneZero: { ..._dati(), ...patch, aggiornatoAt: Date.now() } }); clearTimeout(_attesa); _attesa = setTimeout(invia, 1200); };
+  let _attesa = null;
 
   const SUGGERIMENTI = ['Violenza su bambini', 'Violenza sessuale', 'Tortura esplicita', 'Ragni', 'Insetti', 'Body horror', 'Suicidio e autolesionismo', 'Razzismo nel mondo di gioco', 'Crudeltà sugli animali', 'Malattie e contagi', 'Annegamento', 'Possessione e perdita di controllo', 'Scene romantiche esplicite', 'Fobie (chiedere quali)'];
 
@@ -34,6 +35,35 @@ const SessioneZero = (() => {
     ['esplorazione', 'Esplorazione', ['', 'Poca', 'Un po\'', 'Bilanciata', 'Molta']],
     ['interazione', 'Interazione e dialoghi', ['', 'Poca', 'Un po\'', 'Bilanciata', 'Molta']],
   ];
+
+  // ── Cosa leggono i giocatori ──
+  // Solo quello che il DM ha scelto (d.giocatori): le regole, e a parte linee, veli e strumenti,
+  // perche' una linea puo' essere stata chiesta in privato.
+  const pacchetto = () => {
+    const d = _dati(), g = d.giocatori || {}, a = d.aspettative || {}, r = {};
+    if (g.regole) {
+      if (String(a.note || '').trim()) r.note = String(a.note).trim().slice(0, 6000);
+      const asp = ASPETTATIVE.filter(([k]) => a[k]).map(([k, nome]) => ({ nome, valore: a[k] }));
+      if (asp.length) r.aspettative = asp;
+    }
+    if (g.limiti) {
+      if (d.linee.length) r.linee = d.linee;
+      if (d.veli.length) r.veli = d.veli;
+      const st = STRUMENTI.filter(([k]) => d.strumenti.includes(k)).map(([, nome, testo]) => ({ nome, testo }));
+      if (st.length) r.strumenti = st;
+    }
+    return Object.keys(r).length ? r : null;
+  };
+  // A Pocket Hero, nel nodo del gruppo (come i riassunti). La Vista giocatori lo prende da sola.
+  const invia = () => {
+    try {
+      const codice = FirebaseSync.getCampCode();
+      if (!codice || !firebase.apps?.length || !firebase.auth().currentUser) return;
+      const p = pacchetto(), ref = firebase.database().ref('campagne/' + codice + '/pg_live/_gruppo/regole');
+      (p ? ref.set({ ...p, at: Date.now() }) : ref.remove()).catch(() => {});
+    } catch (e) {}
+  };
+  const mostra = (k, si) => { _salva({ giocatori: { ..._dati().giocatori, [k]: si } }); };
 
   // ── Card nella Dashboard ──
 
@@ -126,6 +156,12 @@ const SessioneZero = (() => {
     el.innerHTML =
       '<div style="font-size:0.85rem;color:var(--text-secondary);line-height:1.6;">Da compilare insieme ai giocatori prima della prima sessione, e da riaprire quando serve. Tutto quello che decidete resta qui, a portata di mano.</div>' +
 
+      _titolo('Cosa possono leggere i giocatori', 'Lo trovano in Pocket Hero, nel Diario (Dal master), e nella Vista giocatori, se le usate.') +
+      '<div style="display:flex;flex-direction:column;">' +
+        [['regole', 'Regole della casa e aspettative'], ['limiti', 'Linee, veli e strumenti di sicurezza (senza dire chi li ha chiesti)']].map(([k, t]) =>
+          '<label style="display:flex;align-items:center;gap:10px;min-height:44px;font-size:0.9rem;cursor:pointer;"><input type="checkbox" style="width:20px;height:20px;accent-color:var(--accent-primary);flex-shrink:0;"' + ((d.giocatori || {})[k] ? ' checked' : '') + ' onchange="SessioneZero.mostra(\'' + k + '\',this.checked)"> ' + t + '</label>').join('') +
+      '</div>' +
+
       _titolo('Aspettative del tavolo') +
       '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;">' +
         ASPETTATIVE.map(([k, nome, opzioni]) =>
@@ -187,16 +223,20 @@ const SessioneZero = (() => {
   const togli = (lista, i) => { const d = _dati(); _salva({ [lista]: d[lista].filter((_, j) => j !== i) }); _dopo(); };
   const strumento = (k, on) => { const s = new Set(_dati().strumenti); on ? s.add(k) : s.delete(k); _salva({ strumenti: [...s] }); render(); };
 
+  const _mandate = new Set();
   const _aggancia = () => {
     if (typeof App === 'undefined' || App._sessioneZeroHooked) return;
     const orig = App.navigateTo;
     App.navigateTo = function (pageId) {
       orig.apply(App, arguments);
       if (pageId === 'campagna') setTimeout(render, 160);
+      // Chi aveva cambiato le regole senza internet: si rimandano una volta per campagna
+      const id = _camp()?.id;
+      if (id && !_mandate.has(id) && _dati().giocatori) { _mandate.add(id); setTimeout(invia, 4000); }
     };
     App._sessioneZeroHooked = true;
   };
   document.addEventListener('DOMContentLoaded', () => setTimeout(_aggancia, 200));
 
-  return { render, apri, imposta, aggiungi, aggiungiTesto, togli, strumento };
+  return { render, apri, imposta, aggiungi, aggiungiTesto, togli, strumento, mostra, pacchetto };
 })();
