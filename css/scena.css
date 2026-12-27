@@ -832,3 +832,27 @@ button[onclick*="').value='';Compendio.onSearch("] { min-width: 32px; min-height
    (errore), compare comunque dopo un secondo. */
 #page-campagna > div:has(> .dash-grid):not(.dn-pronto) { visibility: hidden; animation: dn-mostra 0s 1s forwards; }
 @keyframes dn-mostra { to { visibility: visible; } }
+
+/* ── Party in Sessione: si legge a colpo d'occhio, anche da lontano ── */
+.pa-griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.pa-pg { padding: 16px 18px 14px !important; display: flex; flex-direction: column; }
+.pa-testa { display: flex; align-items: flex-start; gap: 4px; }
+.pa-chi { flex: 1; min-width: 0; }
+.pa-nome { font: 400 1.45rem/1.15 var(--font-titoli); color: var(--text-primary); overflow-wrap: anywhere; }
+.pa-meta { margin-top: 3px; font-size: .92rem; line-height: 1.35; color: var(--text-secondary); }
+.btn.pa-tasto { width: 40px; min-width: 40px; height: 40px; min-height: 40px; padding: 0; display: grid; place-items: center; background: none !important; color: var(--text-secondary); }
+.btn.pa-tasto:hover { background: color-mix(in oklch, var(--text-primary) 11%, transparent) !important; }
+.btn.pa-via { color: var(--danger-text); margin-right: -8px; }
+.pa-vita { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: auto; padding-top: 12px; }
+.pa-pf, .pa-ca { display: flex; align-items: baseline; gap: 7px; }
+.pa-vita span { font-size: .95rem; font-weight: 700; } .pa-ca span { color: var(--text-secondary); }
+.pa-vita b { font: 400 2.5rem/1 var(--font-titoli); font-variant-numeric: tabular-nums; } .pa-ca b { color: var(--text-primary); }
+.pa-pf small { font-size: 1.15rem; font-weight: 600; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.pa-barra { height: 10px; margin: 8px 0 12px; border-radius: 999px; overflow: hidden; background: color-mix(in oklch, var(--text-primary) 14%, transparent); }
+.pa-barra i { display: block; height: 100%; border-radius: 999px; transition: width .3s; }
+.pa-dati { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; }
+.pa-dato span { display: block; font-size: .86rem; color: var(--text-secondary); }
+.pa-dato b { display: block; font: 400 1.7rem/1.15 var(--font-titoli); color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.pa-isp { margin-top: 12px; min-height: 44px; padding: 8px 16px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 999px; background: color-mix(in oklch, var(--text-primary) 9%, transparent); color: var(--text-primary); font: 600 .95rem var(--font-body); cursor: pointer; }
+.pa-isp:hover { background: color-mix(in oklch, var(--text-primary) 16%, transparent); }
+.pa-isp[aria-pressed="true"] { background: var(--text-primary); color: var(--bg-primary); }

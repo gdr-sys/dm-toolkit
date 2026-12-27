@@ -602,32 +602,27 @@
 
         </div>
 
+        <!-- Party: a tutta larghezza, si legge a colpo d'occhio -->
+        <div class="card" style="margin-top:var(--space-lg);">
+          <div class="card-header">
+            <h2 class="card-title">Party</h2>
+            <button class="btn btn-primary btn-sm" onclick="Sessione.addPG()">+ PG Party</button>
+          </div>
+          <div id="party-list" class="pa-griglia"></div>
+        </div>
+
         <!-- Schermo del tavolo (js/schermo-tavolo.js) e Tempo di gioco (js/durate.js) -->
         <div class="grid-2" style="gap:var(--space-lg);margin-top:var(--space-lg);">
           <div class="card" id="st-tessera"></div>
           <div class="card" id="du-tessera"></div>
         </div>
 
-        <!-- Riga sotto: Party + Sessioni salvate + Note Sessione -->
-        <div class="grid-2" style="gap:var(--space-lg);margin-top:var(--space-lg);">
-
-          <!-- Party -->
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">Party</h2>
-              <button class="btn btn-primary btn-sm" onclick="Sessione.addPG()">+ PG Party</button>
-            </div>
-            <div id="party-list" class="grid-auto-sm" style="gap:var(--space-sm);"></div>
+        <!-- Sessioni salvate -->
+        <div class="card" style="margin-top:var(--space-lg);">
+          <div class="card-header">
+            <h2 class="card-title">Scontri Salvati</h2>
           </div>
-
-          <!-- Sessioni salvate -->
-          <div class="card">
-            <div class="card-header">
-              <h2 class="card-title">Scontri Salvati</h2>
-            </div>
-            <div id="saved-sessions-list" class="comp-list"></div>
-          </div>
-
+          <div id="saved-sessions-list" class="comp-list"></div>
         </div>
 
         <!-- Scene Planner -->
@@ -5502,49 +5497,27 @@ const Sessione = (() => {
       const hpMax = pg.hpMax || 1;
       const hpPct = Math.max(0, Math.round(hpAttuali / hpMax * 100));
       const hpCol = hpPct > 66 ? 'var(--success-text)' : hpPct > 33 ? 'var(--warning-text)' : 'var(--danger-text)';
+      const t = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const passiva = (nome, v) => `<div class="pa-dato"><span>${nome}</span><b>${t(v || 10)}</b></div>`;
       return `
-      <div class="party-card" style="padding:var(--space-sm);border-radius:var(--radius-md);background:var(--bg-secondary);border:1px solid var(--border);">
-        <!-- Riga 1: nome + classe/livello + azioni -->
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-          <div style="flex:1;min-width:0;">
-            <div style="font-family:var(--font-display);font-size:0.88rem;font-weight:600;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${pg.nome}</div>
-            <div style="font-size:0.68rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${[pg.giocatore, pg.classe, pg.livello ? 'Lv.' + pg.livello : ''].filter(Boolean).join(' · ')}</div>
+      <div class="party-card pa-pg">
+        <div class="pa-testa">
+          <div class="pa-chi">
+            <div class="pa-nome">${t(pg.nome)}</div>
+            <div class="pa-meta">${t([pg.giocatore, pg.classe, pg.livello ? 'Lv.\u00a0' + pg.livello : ''].filter(Boolean).join(' · '))}</div>
           </div>
-          <div style="display:flex;gap:1px;flex-shrink:0;">
-            <button class="btn btn-ghost btn-icon-sm" onclick="Sessione.editPG('${pg.id}')" title="Modifica" style="width:22px;height:22px;font-size:0.6rem;" aria-label="Modifica"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-            <button class="btn btn-ghost btn-icon-sm" onclick="Sessione.deletePG('${pg.id}')" title="Rimuovi" style="width:22px;height:22px;font-size:0.6rem;color:var(--danger-text);" aria-label="Rimuovi"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
-          </div>
+          <button class="btn btn-ghost pa-tasto" onclick="Sessione.editPG('${pg.id}')" title="Modifica" aria-label="Modifica ${t(pg.nome)}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+          <button class="btn btn-ghost pa-tasto pa-via" onclick="Sessione.deletePG('${pg.id}')" title="Rimuovi" aria-label="Rimuovi ${t(pg.nome)}"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
         </div>
-
-        <!-- Riga 2: HP barra + valori -->
-        <div style="margin-bottom:6px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px;">
-            <span style="font-family:var(--font-mono);font-size:0.78rem;color:${hpCol};font-weight:700;">PF ${hpAttuali}/${hpMax}</span>
-            <span style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-muted);">CA ${pg.ca || '?'}</span>
-          </div>
-          <div style="height:5px;background:var(--bg-tertiary);border-radius:var(--radius-full);overflow:hidden;">
-            <div style="height:100%;width:${hpPct}%;background:${hpCol};border-radius:var(--radius-full);transition:width 0.3s;"></div>
-          </div>
+        <div class="pa-vita">
+          <div class="pa-pf" style="color:${hpCol};"><span>PF</span><b>${hpAttuali}</b><small>/ ${pg.hpMax || '?'}</small></div>
+          <div class="pa-ca"><span>CA</span><b>${t(pg.ca || '?')}</b></div>
         </div>
-
-        <!-- Riga 3: Percezioni + Ispirazione -->
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:3px;align-items:center;">
-          <div class="party-stat-box" title="Percezione Passiva" style="padding:2px;text-align:center;">
-            <span class="party-stat-label" style="font-size:0.55rem;">Perc</span>
-            <span class="party-stat-value" style="font-size:0.85rem;">${pg.percezionePassiva || 10}</span>
-          </div>
-          <div class="party-stat-box" title="Investigazione Passiva" style="padding:2px;text-align:center;">
-            <span class="party-stat-label" style="font-size:0.55rem;">Inv</span>
-            <span class="party-stat-value" style="font-size:0.85rem;">${pg.investigazionePassiva || 10}</span>
-          </div>
-          <div class="party-stat-box" title="Intuizione Passiva" style="padding:2px;text-align:center;">
-            <span class="party-stat-label" style="font-size:0.55rem;">Int</span>
-            <span class="party-stat-value" style="font-size:0.85rem;">${pg.intuizionePassiva || 10}</span>
-          </div>
-          <button class="party-inspiration-btn ${pg.inspirazione ? 'active' : ''}"
-            onclick="Sessione.toggleInspirazione('${pg.id}')"
-            title="Ispirazione" style="font-size:0.6rem;padding:2px 5px;white-space:nowrap;" aria-label="Ispirazione"><svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/></svg></button>
+        <div class="pa-barra"><i style="width:${Math.min(100, hpPct)}%;background:${hpCol};"></i></div>
+        <div class="pa-dati" role="group" aria-label="Valori passivi">
+          ${passiva('Percezione', pg.percezionePassiva)}${passiva('Investigazione', pg.investigazionePassiva)}${passiva('Intuizione', pg.intuizionePassiva)}
         </div>
+        <button class="pa-isp" aria-pressed="${!!pg.inspirazione}" onclick="Sessione.toggleInspirazione('${pg.id}')"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="${pg.inspirazione ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"/></svg>${pg.inspirazione ? 'Ha ispirazione' : 'Ispirazione'}</button>
       </div>`;
     }).join('');
   };
