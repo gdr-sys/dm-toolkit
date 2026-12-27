@@ -282,7 +282,7 @@ const SchermoTavolo = (() => {
       .st-esito { margin:8px 0 0; padding:9px 12px; border-radius:10px; background:color-mix(in srgb, var(--warning-text, #b8860b) 14%, transparent); font-size:0.88rem; line-height:1.45; }
       .st-schede { display:flex; flex-wrap:wrap; gap:6px; margin:14px 0; } .st-schede .btn { min-height:40px; }
       .st-strumenti { display:flex; gap:8px; flex-wrap:wrap; } .st-strumenti input.form-input { flex:1 1 180px; }
-      .st-check { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; font-size:0.92rem; } .st-check input { width:18px; height:18px; }
+      .st-check { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; font-size:0.92rem; } .st-check input { accent-color:var(--accent-primary); width:18px; height:18px; }
       .st-gruppo { font-family:var(--font-display); font-size:1rem; margin:16px 0 8px; }
       .st-griglia { display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:8px; }
       .st-voce { padding:0; border:2px solid var(--border); border-radius:12px; overflow:hidden; background:var(--bg-card); color:var(--text-primary); font:inherit; cursor:pointer; text-align:left; }
