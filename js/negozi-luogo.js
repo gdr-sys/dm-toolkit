@@ -41,8 +41,8 @@ const NegoziLuogo = (() => {
     b.type = 'button';
     b.className = 'btn btn-ghost btn-sm nl-salva';
     b.style.marginTop = '8px';
-    b.textContent = 'Salva nel Luogo…';
-    b.title = 'Il negozio resta legato a un Luogo con gli stessi oggetti e prezzi';
+    b.textContent = 'Salva il negozio…';
+    b.title = 'Resta com\'è, in un Luogo o tra i tuoi negozi: lo puoi cambiare e aprire ai giocatori';
     b.onclick = scegli;
     el.appendChild(b);
   };
@@ -55,7 +55,7 @@ const NegoziLuogo = (() => {
     o.className = 'modal-overlay hidden';
     o.id = 'modal-negozio-luogo';
     o.style.display = 'none';
-    o.innerHTML = '<div class="modal" style="max-width:460px;"><div class="modal-header"><h3 class="modal-title">Salva il negozio in un Luogo</h3>' +
+    o.innerHTML = '<div class="modal" style="max-width:460px;"><div class="modal-header"><h3 class="modal-title">Salva il negozio</h3>' +
       '<button type="button" class="btn btn-ghost btn-icon-sm" onclick="Modal.close(\'negozio-luogo\')" aria-label="Chiudi"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>' +
       '<div class="modal-body">' +
         '<div class="form-group"><label class="form-label" for="nl-nome">Nome del negozio</label><input id="nl-nome" type="text" class="form-input" autocomplete="off"></div>' +
@@ -70,10 +70,9 @@ const NegoziLuogo = (() => {
     if (!_camp()) { Toast.show('Apri prima una campagna', 'warning'); return; }
     if (!_ultimo) return;
     const luoghi = [..._luoghi()].sort((a, b) => _nomeLuogo(a).localeCompare(_nomeLuogo(b), 'it'));
-    if (!luoghi.length) { Toast.show('Non hai ancora Luoghi: creane uno nella Wiki', 'warning'); return; }
     _assicuraModale();
     document.getElementById('nl-nome').value = _ultimo.nome;
-    document.getElementById('nl-luogo').innerHTML = luoghi.map(l => '<option value="' + _esc(l.id) + '">' + _esc(_nomeLuogo(l)) + '</option>').join('');
+    document.getElementById('nl-luogo').innerHTML = '<option value="">Nessun luogo fisso</option>' + luoghi.map(l => '<option value="' + _esc(l.id) + '">' + _esc(_nomeLuogo(l)) + '</option>').join('');
     Modal.open('negozio-luogo');
   };
 
@@ -81,6 +80,13 @@ const NegoziLuogo = (() => {
     const id = document.getElementById('nl-luogo').value;
     const nome = document.getElementById('nl-nome').value.trim() || _ultimo.nome;
     const negozio = { id: 'neg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), nome, oggetti: _ultimo.oggetti, creatoAt: Date.now() };
+    if (!id) {
+      App.saveActiveCampaign({ negozi: [...(_camp().negozi || []), negozio] });
+      Modal.close('negozio-luogo');
+      Toast.show('"' + nome + '" salvato nei tuoi negozi', 'success', 2500);
+      const b = document.querySelector('#gen-shop-result .nl-salva'); if (b) { b.disabled = true; b.textContent = 'Salvato'; }
+      return;
+    }
     const locations = _luoghi().map(l => l.id === id ? { ...l, negozi: [...(l.negozi || []), negozio], aggiornatoAt: Date.now() } : l);
     App.saveActiveCampaign({ locations });
     Modal.close('negozio-luogo');
@@ -109,8 +115,9 @@ const NegoziLuogo = (() => {
       '<div style="font-family:var(--font-display);font-size:0.85rem;color:var(--text-secondary);margin-bottom:4px;">Negozi</div>' +
       negozi.map(n => '<details style="border-top:1px solid var(--border);padding:6px 0;">' +
         '<summary style="cursor:pointer;display:flex;align-items:center;gap:8px;"><span style="flex:1;font-size:0.9rem;color:var(--text-primary);">' + _esc(n.nome) + '</span>' +
-          '<span style="font-size:0.75rem;color:var(--text-muted);">' + n.oggetti.length + ' oggetti</span>' +
-          '<button type="button" class="btn btn-ghost btn-sm" style="font-size:0.72rem;" onclick="event.preventDefault();NegoziLuogo.rimuovi(\'' + locId + '\',\'' + n.id + '\')">Rimuovi</button></summary>' +
+          '<span style="font-size:0.75rem;color:var(--text-muted);">' + n.oggetti.length + (n.oggetti.length === 1 ? ' oggetto' : ' oggetti') + '</span>' +
+          '<button type="button" class="btn btn-secondary btn-sm" onclick="event.preventDefault();Negozi.apri(\'' + n.id + '\')">Apri</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" onclick="event.preventDefault();NegoziLuogo.rimuovi(\'' + locId + '\',\'' + n.id + '\')">Rimuovi</button></summary>' +
         '<table style="width:100%;border-collapse:collapse;font-size:0.82rem;margin-top:6px;">' +
           n.oggetti.map(o => '<tr><td style="padding:3px 0;border-bottom:1px solid var(--border);"><span style="cursor:pointer;color:var(--accent-secondary-text);" data-nome="' + _esc(o.nome) + '" onclick="CompendioCache.openItem(this.dataset.nome)" title="Apri nel Compendio">' + _esc(o.nome) + '</span></td>' +
             '<td style="padding:3px 6px;border-bottom:1px solid var(--border);text-align:center;color:var(--text-muted);font-family:var(--font-mono);">' + _esc(o.qta) + '</td>' +

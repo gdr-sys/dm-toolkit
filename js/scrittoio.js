@@ -387,6 +387,7 @@ const Scrittoio = (() => {
       $('sc-az-titolo').textContent = 'Salva nella Wiki';
       $('sc-az-corpo').innerHTML = '<div class="form-group" style="margin-bottom:8px;"><label class="form-label" for="sc-az-nome">Titolo della scheda</label><input type="text" id="sc-az-nome" class="form-input" autocomplete="off" value="' + _esc(_risultato.nome) + '"></div>' +
         '<label class="carto-spunta" for="sc-az-vg" style="margin-bottom:8px;"><input type="checkbox" id="sc-az-vg"><span>Mostralo anche nella <strong>Vista giocatori</strong> (il link che mandi al gruppo)</span></label>' +
+        (typeof FirebaseSync !== 'undefined' && FirebaseSync.getCampCode?.() ? '<label class="carto-spunta" for="sc-az-ph" style="margin-bottom:8px;"><input type="checkbox" id="sc-az-ph"><span>Dopo, scegli a chi mostrarlo in <strong>Pocket Hero</strong></span></label>' : '') +
         '<div class="carto-nota">Lo trovi in Wiki, tra le schede Lore.</div>' +
         '<div class="carto-nota">' + (drive ? 'L’immagine del documento verrà salvata su Google Drive, il testo nella scheda.' : '<strong>Google Drive non è collegato:</strong> nella scheda si salva solo il testo. Scarica il PNG per avere anche l’immagine, oppure collega Drive dalle Impostazioni.') + '</div>';
       $('sc-az-piede').innerHTML = '<button class="btn btn-ghost" onclick="Modal.close(\'sc-azione\')">Annulla</button><button class="btn btn-primary" id="sc-az-ok" onclick="Scrittoio._confermaDocumento()">Salva</button>';
@@ -495,6 +496,7 @@ const Scrittoio = (() => {
       try { WikiSections.renderCounters(); } catch (e) {}
       Modal.close('sc-azione');
       if ($('sc-az-vg')?.checked) _vistaGiocatori(item.id);
+      if ($('sc-az-ph')?.checked) setTimeout(() => Condividi.apri('lore', item.id, true), 250);
       _modifica = { tipo: 'l', id: item.id, nome: titolo, voce: _voce };
       _controlli();
       Toast.show(aggiorna ? '“' + titolo + '” aggiornato nella Lore' : '“' + titolo + '” è nella Lore della Wiki', 'success', 3000);

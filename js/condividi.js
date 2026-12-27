@@ -42,18 +42,30 @@ const Condividi = (() => {
     return o;
   };
 
-  const apri = (type, id) => {
+  // Un documento dello Scrittoio è una voce Lore con l'immagine dentro il testo
+  const documento = (type, item) => {
+    if (type !== 'lore') return null;
+    const n = ((App.getActiveCampaign()?.wiki || {}).lore || []).find(x => x.id === item.id); if (!n) return null;
+    const d = new DOMParser().parseFromString(n.contenuto || '', 'text/html');
+    return { doc: !!n.scrittoio, img: n.scrittoio ? (d.querySelector('img')?.getAttribute('src') || '') : '' };
+  };
+  let ferma = false; // aperta da una lista: dopo non si va alla scheda della Wiki
+  const apri = (type, id, daLista) => {
+    ferma = !!daLista;
     const cfg = WikiSections._getCfg(type);
     const camp = App.getActiveCampaign();
-    const item = cfg && cfg.getData(camp).find(x => x.id === id);
+    let item = cfg && cfg.getData(camp).find(x => x.id === id);
     if (!item) return;
+    const doc = documento(type, item);
+    if (doc && doc.img && !item.immagine) item = { ...item, immagine: doc.img };
     const prima = scelte()[chiave(type, id)];
     // Di partenza: nessun giocatore, immagine sì, i campi brevi e descrittivi, mai i segreti
-    const campiOk = cfg.fields.filter(f => f.type !== 'separator' && testo(item[f.key]));
+    const campiOk = [...(type === 'lore' ? [{ key: 'contenuto', label: 'Il testo', type: 'long' }] : []), ...cfg.fields].filter(f => f.type !== 'separator' && testo(item[f.key]));
     stato = {
-      type, id, item, cfg, campiOk,
+      type, id, item, cfg, campiOk, doc: !!(doc && doc.doc),
       scelta: prima ? { pg: [...(prima.pg || [])], img: prima.img !== false, campi: [...(prima.campi || [])], nota: prima.nota || '' }
-        : { pg: [], img: true, campi: campiOk.filter(f => ['short', 'select', 'long'].includes(f.type) && !/segret|note_dm|gancio|tattich/i.test(f.key)).slice(0, 3).map(f => f.key), nota: '' },
+        : doc && doc.doc ? { pg: [], img: true, campi: ['contenuto'], nota: '' }
+        : { pg: [], img: true, campi: campiOk.filter(f => f.key !== 'contenuto').filter(f => ['short', 'select', 'long'].includes(f.type) && !/segret|note_dm|gancio|tattich/i.test(f.key)).slice(0, 3).map(f => f.key), nota: '' },
     };
     disegna();
     Modal.open('condividi');
@@ -122,7 +134,7 @@ const Condividi = (() => {
     const tutte = { ...scelte() };
     const prima = (tutte[k] && tutte[k].pg) || [];
     const voce = {
-      tipo: s.cfg.label || s.type,
+      tipo: s.doc ? 'Documento' : (s.cfg.label || s.type),
       nome: s.item.nome || '',
       immagine: s.scelta.img ? await linkImmagine(s.item.immagine, s.item.nome) : '',
       campi: s.campiOk.filter(f => s.scelta.campi.includes(f.key)).map(f => ({ et: f.label, testo: testo(s.item[f.key]).replace(/(^|\s)@(\S)/g, '$1$2') })),
@@ -142,7 +154,7 @@ const Condividi = (() => {
     Modal.close('condividi');
     const nomi = giocatori().filter(g => s.scelta.pg.includes(g.slug)).map(g => g.nome);
     Toast.show(nomi.length ? 'Ora ' + nomi.join(', ') + ' ' + (nomi.length > 1 ? 'vedono' : 'vede') + ' ' + voce.nome : voce.nome + ' non è più mostrato', 'success');
-    try { WikiSections.openCard(s.type, s.id); } catch (e) {}
+    if (!ferma) try { WikiSections.openCard(s.type, s.id); } catch (e) {}
   };
 
   // Per il pulsante nella scheda: "Condividi" oppure "Condiviso con 2"

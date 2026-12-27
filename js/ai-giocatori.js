@@ -51,7 +51,8 @@ const AiGiocatori = (() => {
     let box = document.getElementById('ai-giocatori');
     const pg = codice() ? giocatori() : [];
     const g = gruppo();
-    const chiave = JSON.stringify([pg.map(x => x.nome), moneteTesto((g.borsa || {}).monete), Object.keys((g.borsa || {}).oggetti || {}).length]);
+    const nNeg = Object.keys(g.negozi || {}).length;
+    const chiave = JSON.stringify([pg.map(x => x.nome), moneteTesto((g.borsa || {}).monete), Object.keys((g.borsa || {}).oggetti || {}).length, nNeg]);
     if (box && chiave === ultimaChiave && box.parentNode === lista.parentNode) return;
     ultimaChiave = chiave;
     if (!pg.length) { if (box) box.remove(); return; }
@@ -66,8 +67,10 @@ const AiGiocatori = (() => {
         '<button type="button" class="btn btn-secondary btn-sm" data-aig="messaggio">Messaggio segreto</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-aig="borsa">Borsa del gruppo</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-aig="riassunti">Riassunti</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-aig="negozi">Negozi' + (nNeg ? ' (' + nNeg + (nNeg > 1 ? ' aperti)' : ' aperto)') : '') + '</button>' +
+        '<button type="button" class="btn btn-secondary btn-sm" data-aig="documenti">Documenti</button>' +
       '</div>';
-    box.querySelectorAll('[data-aig]').forEach(b => b.addEventListener('click', () => apri(b.dataset.aig)));
+    box.querySelectorAll('[data-aig]').forEach(b => b.addEventListener('click', () => b.dataset.aig === 'negozi' ? Negozi.apri() : apri(b.dataset.aig)));
   };
 
   // ── Finestra unica, contenuto secondo il modo ──
@@ -94,7 +97,7 @@ const AiGiocatori = (() => {
   const riempi = () => {
     const o = finestra();
     const t = o.querySelector('#aig-titolo'), corpo = o.querySelector('.aig-corpo'), piede = o.querySelector('.aig-piede');
-    ({ dono: dono, messaggio: messaggio, borsa: borsaVista, riassunti: riassunti }[modo] || dono)(t, corpo, piede);
+    ({ dono: dono, messaggio: messaggio, borsa: borsaVista, riassunti: riassunti, documenti: documenti }[modo] || dono)(t, corpo, piede);
   };
 
   const sceltaGiocatori = (pre) => {
@@ -115,7 +118,7 @@ const AiGiocatori = (() => {
     corpo.innerHTML =
       '<div class="cdv-sez"><div class="cdv-et">A chi</div>' + sceltaGiocatori(() => true) + '</div>' +
       '<div class="cdv-sez"><div class="cdv-et">Livello</div><div class="cdv-scelte" style="align-items:center;">' +
-        '<label class="cdv-check" for="aig-pe">PE a testa <input id="aig-pe" type="number" min="0" inputmode="numeric" class="form-input" style="width:120px;" value="' + esc(pe) + '" placeholder="nessuno"></label>' +
+        '<label class="cdv-check" for="aig-pe" style="white-space:nowrap;">PE a testa <input id="aig-pe" type="number" min="0" inputmode="numeric" class="form-input" style="width:120px;height:44px;" value="' + esc(pe) + '" placeholder="nessuno"></label>' +
         '<label class="cdv-check"><input type="checkbox" id="aig-liv"> Salgono di livello (a tappe, senza PE)</label>' +
       '</div><p class="text-muted text-sm" style="margin:6px 0 0;">Tutto è facoltativo: puoi dare solo il bottino, solo i PE o solo il livello.</p></div>' +
       '<div class="cdv-sez"><div class="cdv-et">Monete</div><div class="aig-monete">' +
@@ -265,6 +268,16 @@ const AiGiocatori = (() => {
       Modal.close('ai-giocatori');
       Toast.show('Riassunti aggiornati: i giocatori li trovano nel Diario', 'success');
     });
+  };
+
+  // ── Documenti: quelli scritti nello Scrittoio, si mostrano uno per uno ──
+  const documenti = (t, corpo, piede) => {
+    t.textContent = 'Documenti ai giocatori';
+    const camp = App.getActiveCampaign(), docs = ((camp && camp.wiki && camp.wiki.lore) || []).filter(n => n.scrittoio);
+    corpo.innerHTML = '<p class="text-muted text-sm" style="margin:0 0 12px;">' + (docs.length ? 'Lettere, taglie e avvisi che hai scritto nello Scrittoio. I giocatori vedono solo quelli che scegli, nel Diario di Pocket Hero.' : 'Qui trovi lettere, taglie e avvisi che scrivi nello Scrittoio e salvi nella Lore. Non ce ne sono ancora.') + '</p>' +
+      docs.map(n => '<div class="aig-mandato" style="align-items:center;"><b>' + esc(n.titolo || 'Senza titolo') + '</b><button type="button" class="btn btn-secondary btn-sm" data-doc="' + esc(n.id) + '">' + esc(Condividi.etichetta('lore', n.id)) + '</button></div>').join('');
+    corpo.querySelectorAll('[data-doc]').forEach(b => b.addEventListener('click', () => { Modal.close('ai-giocatori'); Condividi.apri('lore', b.dataset.doc, true); }));
+    piede.innerHTML = '<button class="btn btn-ghost" type="button" onclick="Modal.close(\'ai-giocatori\')">Chiudi</button>';
   };
 
   // ── Da Chiudi la sessione ──
