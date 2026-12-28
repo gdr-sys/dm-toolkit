@@ -276,6 +276,7 @@ main > .famiglia { min-height: 0; padding-top: 0; background: none; }
 .app-carta__img--bestiary { background: rgb(79 122 60); }
 .app-carta__img--inventory { background: rgb(138 98 32); }
 .app-carta__img--grimoire { background: rgb(106 76 156); }
+.app-carta__img--scribe { background: #2f5d8c; }
 .app-carta__testo { display: flex; flex-direction: column; gap: 6px; padding: 20px 22px 24px; }
 .app-carta strong { font: 400 1.6rem/1.15 var(--display); }
 .app-carta__testo > span { color: var(--nebbia); line-height: 1.55; max-width: 46ch; }
