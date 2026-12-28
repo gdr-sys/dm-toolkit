@@ -62,7 +62,7 @@
   bc.onmessage = (e) => {
     const m = e.data;
     if (m?.via || m?.vuoto) { if (m.da === app) { clearTimeout(attesa); stacco(); } return; }
-    if (m?.mini) { if (m.da === app) $('tc-doc').querySelectorAll('[data-mini]').forEach((e) => { if (e.dataset.mini === m.mini) e.src = m.img; }); return; }
+    if (m?.mini) { if (m.da === app) document.querySelectorAll('[data-mini]').forEach((e) => { if (e.dataset.mini === m.mini) e.src = m.img; }); return; }
     if (!m || !m.vedono) return;
     // Due schede dell'app aperte: si segue quella usata per ultima
     if (m.da !== app) { if (m.quando < ultimo) return; app = m.da; if (m.elenco === undefined) bc.postMessage('ciao'); }

@@ -37,7 +37,7 @@ const SchermoTavolo = (() => {
   const indirizzo = (s) => new URL('tavolo/?s=' + s, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
   const CANALE = 'pgs-tavolo';
   // Da alzare quando cambia quello che lo schermo sa mostrare: una finestra rimasta aperta si ricarica da sola
-  const VERSIONE = 103;
+  const VERSIONE = 104;
   // Con l'app aperta in due schede comanda quella usata per ultima: lo schermo e il telecomando ignorano l'altra
   const SCHEDA = Math.random().toString(36).slice(2);
   let _toccata = 0;
@@ -76,14 +76,17 @@ const SchermoTavolo = (() => {
   const _link = {};             // immagini gia' caricate su Drive in questa sessione
   let _avvisatoDrive = false;
 
+  const F = (x) => ContenutiTavolo.figura(x);
   const GRUPPI = [
-    ['png', 'PNG', (c) => (c.npcs || []).map((x) => [x.id, x.nome || x.name, x.immagine])],
+    ['png', 'PNG', (c) => (c.npcs || []).map((x) => [x.id, x.nome || x.name, F(x)])],
     ['pg', 'Personaggi', (c) => [...(c.pg || []), ...(c.party || []).filter((x) => x.immagine && !(c.pg || []).some((y) => y.immagine && y.nome === x.nome))].map((x) => [x.id, x.nome || x.name, x.immagine])],
-    ['luoghi', 'Luoghi', (c) => (c.locations || []).map((x) => [x.id, x.nome || x.name, x.immagine])],
+    ['luoghi', 'Luoghi', (c) => (c.locations || []).map((x) => [x.id, x.nome || x.name, F(x)])],
     ['mappe', 'Mappe', (c) => (c.mappe || []).map((x) => [x.id, x.nome, x.immagine])],
-    ['fazioni', 'Fazioni', (c) => (c.factions || []).map((x) => [x.id, x.nome || x.name, x.immagine])],
-    ['lore', 'Lore e documenti', (c) => (c.wiki?.lore || []).filter((x) => !x.scrittoio?.op).map((x) => [x.id, x.titolo, x.immagine || (String(x.contenuto || '').match(/<img[^>]+src="([^"]+)"/)?.[1] || '').replace(/&amp;/g, '&')])],
-    ['homebrew', 'Oggetti e mostri', (c) => (c.homebrew || []).map((x) => [x.id, x.nome, x.immagine])],
+    ['fazioni', 'Fazioni', (c) => (c.factions || []).map((x) => [x.id, x.nome || x.name, F(x)])],
+    ['lore', 'Lore e documenti', (c) => (c.wiki?.lore || []).filter((x) => !ContenutiTavolo.documento(x.id)).map((x) => [x.id, x.titolo, F(x)])],
+    ['homebrew', 'Oggetti e mostri', (c) => (c.homebrew || []).map((x) => [x.id, x.nome, F(x)])],
+    ...[['quest', 'Quest'], ['sessioni', 'Sessioni'], ['incontri', 'Incontri']].map(([g, nome]) => [g, nome, (c) => (WikiSections._getCfg(g)?.getData(c) || []).map((x) => [x.id, x.nome || x.titolo, F(x)])]),
+    ['trame', 'Trame', (c) => (c.trame || []).map((x) => [x.id, x.titolo, F(x)])],
   ];
   const voce = (g, id) => { const c = camp(), x = c && (GRUPPI.find((t) => t[0] === g)?.[2](c) || []).find((v) => v[0] === id); return x ? { nome: x[1] || '', immagine: x[2] || '' } : null; };
 
@@ -138,7 +141,7 @@ const SchermoTavolo = (() => {
     try {
       const link = await Promise.all(s.scene.map(async (x) => {
         // I documenti viaggiano come ricetta, poche righe di testo: li ridisegna lo schermo, anche senza Drive
-        const d = ContenutiTavolo.diScena(x), rc = d && Scrittoio.ricetta(d.voce, d.op);
+        const d = ContenutiTavolo.diScena(x), rc = d?.op && Scrittoio.ricetta(d.voce, d.op);
         if (rc?.intera) return { ricetta: rc.testo };
         if (d && ContenutiTavolo.linkDoc(d)) return _piena(ContenutiTavolo.linkDoc(d));
         const im = immagineDi(x); if (!im) return '';
@@ -191,6 +194,8 @@ const SchermoTavolo = (() => {
     const x = ContenutiTavolo.scelta(); if (!x) return;
     const v = ContenutiTavolo.scheda(x.g, x.id), scheda = x.campi.length || !(x.img && v?.immagine) ? { g: x.g, id: x.id, campi: x.campi } : null;
     ContenutiTavolo.scegli();
+    const st = x.img && v && ContenutiTavolo.visiva(x.g, v.x)?.doc;
+    if (st && !imp().scene.some((s) => s.id === st.id)) { const s = imp(); if (s.piu && s.scene.length >= MAX) _pieno(); else { _metti({ tipo: 'bozza', id: st.id, voce: st.voce, op: st.op, nome: st.nome }, { scheda }); return; } }
     if (x.img && voce(x.g, x.id)?.immagine && !inMostra(x.g, x.id)) { const s = imp(); if (s.piu && s.scene.length >= MAX) _pieno(); else { _metti({ tipo: 'voce', gruppo: x.g, id: x.id, nome: _conNome }, { scheda }); return; } }
     _salva({ scheda, buio: false });
   };
@@ -527,7 +532,7 @@ const SchermoTavolo = (() => {
       .st-anteprima { position:relative; width:100%; max-width:560px; aspect-ratio:16/9; margin:0 auto 12px; overflow:hidden; border-radius:12px; background:#0b0908; box-shadow:0 0 0 1px color-mix(in oklch, var(--text-primary) 16%, transparent); container-type:inline-size; }
       .st-anteprima iframe { position:absolute; top:0; left:0; width:1280px; max-width:none; height:720px; border:0; pointer-events:none; transform-origin:0 0; transform:scale(calc(100cqw / 1280px)); }
       .st-fogli .st-voce img { aspect-ratio:3/4; object-position:top; background:color-mix(in oklch, var(--text-primary) 6%, transparent); } .st-voce small { display:block; font-weight:400; font-size:0.84rem; opacity:.85; }
-      .st-scheda { display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:8px 12px; border:0; border-radius:10px; background:none; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; overflow-wrap:anywhere; } .st-scheda > img, .st-scheda > i { width:44px; height:44px; flex-shrink:0; border-radius:10px; object-fit:cover; object-position:top; } .st-scheda > i { display:grid; place-items:center; font:400 1.4rem/1 var(--font-titoli, serif); background:color-mix(in oklch, var(--text-primary) 9%, transparent); color:var(--text-secondary); } .st-scheda > span { min-width:0; font-weight:600; } .st-scheda small { display:block; font-weight:400; font-size:0.86rem; color:var(--text-secondary); }
+      .st-scheda { display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:8px 12px; border:0; border-radius:10px; background:none; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; overflow-wrap:anywhere; } .st-scheda > img { width:64px; height:64px; flex-shrink:0; border-radius:10px; object-fit:cover; object-position:top; } .st-scheda > span { min-width:0; font-weight:600; } .st-scheda small { display:block; font-weight:400; font-size:0.86rem; color:var(--text-secondary); }
       .st-scelta-testa { display:flex; align-items:center; gap:14px; margin:10px 0; } .st-scelta-testa img { width:72px; height:72px; border-radius:14px; object-fit:cover; object-position:top; } .st-scelta-testa .st-gruppo { margin:0; }
       .st-scheda:hover { background:color-mix(in oklch, var(--text-primary) 9%, transparent); }
       .st-campo { display:flex; gap:12px; padding:10px 0; cursor:pointer; line-height:1.4; } .st-campo input { width:22px; height:22px; flex-shrink:0; accent-color:var(--ac); } .st-campo small { display:block; margin-top:2px; font-size:0.88rem; color:var(--text-secondary); overflow-wrap:anywhere; }
