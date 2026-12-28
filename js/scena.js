@@ -250,19 +250,23 @@ const Scena = (() => {
 
   // ── Intestazione con scena per le pagine che hanno un .page-header o un titolo di sezione ──
   const _camp = () => (typeof App !== 'undefined' && App.getActiveCampaign ? App.getActiveCampaign() : null);
+  const TESTE = '.page-header, [id^="wiki-"][id$="-list"] > div:first-child, .sc-testa, .hub-testa-scena';
   const _intesta = () => {
     const pag = document.querySelector('#main-content .page.active');
     if (!pag || pag.id === 'page-campagna' || pag.id === 'page-home') { tutte(); return; }
     const nome = (_camp()?.name || 'Pocket GM Screen');
     // Wiki: l'intestazione e' il primo blocco dell'elenco visibile; le altre pagine hanno .page-header
-    const teste = [...pag.querySelectorAll('.page-header, [id^="wiki-"][id$="-list"] > div:first-child, .sc-testa, .hub-testa-scena')].filter((t) => t.offsetParent !== null);
+    const teste = [...pag.querySelectorAll(TESTE)].filter((t) => t.offsetParent !== null);
     teste.forEach((t) => {
       if (!t.classList.contains('sc-hero')) {
         t.classList.add('sc-hero', 'sc-basso');
         t.insertAdjacentHTML('afterbegin', svg(t.dataset.scSeme || (nome + ' · ' + pag.id), t.dataset.scTipo || (pag.id.indexOf('wiki') >= 0 ? 'colline' : 'auto'), t.dataset.scChiave || pag.id));
         pulsante(t, t.dataset.scChiave || pag.id);
       }
-      // A tutta larghezza: l'intestazione esce dai margini interni della pagina
+      // A tutta larghezza: l'intestazione esce dai margini interni della pagina.
+      // Senza transizioni: con gli effetti di animazione spenti in Windows (base.css le accorcia, non le toglie)
+      // il margine azzerato si misurava ancora col valore di prima, e la testata saltava a ogni giro
+      t.style.setProperty('transition', 'none', 'important');
       t.style.marginLeft = t.style.marginRight = t.style.marginTop = '0px';
       const contenitore = t.closest('[id^="wiki-"][id$="-list"]') || pag;
       const rc = contenitore.getBoundingClientRect(), rt = t.getBoundingClientRect();
@@ -280,11 +284,13 @@ const Scena = (() => {
   const OPZ = { subtree: true, attributes: true, attributeFilter: ['class', 'style'], childList: true };
   // Le pagine entrano con una breve animazione: si rimisura anche a fine animazione, o i margini restano quelli di meta' strada
   let _t2 = null, _t3 = null;
+  // Una testata appena comparsa si sistema subito, prima che il browser la disegni: dopo si vedrebbe lo scatto
+  const _nuova = () => { const pag = document.querySelector('#main-content .page.active'); return !!pag && pag.id !== 'page-campagna' && pag.id !== 'page-home' && [...pag.querySelectorAll(TESTE)].some((t) => !t.classList.contains('sc-hero') && t.offsetParent !== null); };
   const aggiorna = () => { clearTimeout(_t); clearTimeout(_t2); clearTimeout(_t3); _t = setTimeout(_giro, 60); _t2 = setTimeout(_giro, 450); _t3 = setTimeout(_giro, 1100); };
 
   const avvia = () => {
     const main = document.getElementById('main-content');
-    if (main) { _oss = new MutationObserver(aggiorna); _oss.observe(main, OPZ); }
+    if (main) { _oss = new MutationObserver(() => { if (_nuova()) _giro(); aggiorna(); }); _oss.observe(main, OPZ); }
     window.addEventListener('resize', aggiorna);
     aggiorna();
   };
