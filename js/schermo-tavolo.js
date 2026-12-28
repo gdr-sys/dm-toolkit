@@ -11,6 +11,7 @@
      a immagini, mai i dati di un'immagine;
    - in una finestra di questo stesso dispositivo (la TV col cavo):
      tavolo/?s=qui, BroadcastChannel. Senza internet e senza account.
+     Su Chrome ed Edge si apre da sola sul secondo schermo.
    Una TV non inquadra i QR: apre tavolo/ senza niente, mostra un codice
    di 6 caratteri e il master lo scrive (campagne/tv_XXXXXX/pg_live).
    La pagina dei giocatori (tavolo/index.html) carica solo questo file e
@@ -78,7 +79,7 @@ const SchermoTavolo = (() => {
 
   // ── Invio ──
   let _bc = null;
-  const canale = () => { if (!_bc && typeof BroadcastChannel !== 'undefined') { _bc = new BroadcastChannel(CANALE); _bc.onmessage = (e) => { if (e.data === 'ciao') inviaQui(); }; } return _bc; };
+  const canale = () => { if (!_bc && typeof BroadcastChannel !== 'undefined') { _bc = new BroadcastChannel(CANALE); _bc.onmessage = (e) => { if (e.data === 'ciao') inviaQui(); else if (typeof e.data === 'string') _dallaFinestra(e.data); }; } return _bc; };
   const inviaQui = () => { if (!camp()) return; let img = immagineDi(imp().scena); if (img && !/^(data:|https?:|blob:)/.test(img)) img = new URL(img, location.href).href; else if (/^https?:/.test(img) && typeof DriveBackup !== 'undefined') img = DriveBackup.toEmbeddableUrl(img); try { canale()?.postMessage(_pacchetto(img)); } catch (e) {} };
 
   let _giro = 0;
@@ -215,12 +216,13 @@ const SchermoTavolo = (() => {
     else if (_scheda === 'orologi') h += orologiHTML('st-or');
     else {
       const link = s.id ? indirizzo(s.id) : '';
-      h += '<h3 class="st-gruppo">Su un altro dispositivo</h3>' + (s.attivo && s.id
+      const due = _secondoHTML(), prima = window.screen.isExtended || _aperta();
+      h += (prima ? due : '') + '<h3 class="st-gruppo">Su un altro dispositivo</h3>' + (s.attivo && s.id
         ? '<div class="st-qr">' + QR.svg(link) + '<div><p>Inquadra il codice con un tablet o con i telefoni dei giocatori. Chi guarda non deve registrarsi né installare niente.</p><input class="form-input" readonly value="' + esc(link) + '" onclick="this.select()" aria-label="Indirizzo dello schermo"><div class="st-tasti"><button type="button" class="btn btn-secondary btn-sm" onclick="SchermoTavolo.copia()">Copia il link</button><button type="button" class="btn btn-ghost btn-sm" onclick="SchermoTavolo.spegni()">Scollega</button></div></div></div>'
         : '<p style="line-height:1.55;">Crea un codice QR da inquadrare con un tablet o con i telefoni dei giocatori. Serve internet e il tuo accesso; chi guarda non deve registrarsi.</p><button type="button" class="btn btn-primary" onclick="SchermoTavolo.accendi()">Crea il codice QR</button>') +
         '<h3 class="st-gruppo">Su una TV con internet</h3><p style="line-height:1.55;">Nel browser della TV apri <strong>' + esc(indirizzo('').replace(/^https?:\/\//, '').replace(/\/\?s=$/, '')) + '</strong>. Compare un codice: scrivilo qui.</p>' +
         '<div class="ot-nuovo"><input id="st-codice" class="form-input" autocomplete="off" autocapitalize="characters" maxlength="6" placeholder="Codice della TV" aria-label="Codice della TV" onkeydown="if(event.key===\'Enter\')SchermoTavolo.abbina()"><button type="button" class="btn btn-secondary" onclick="SchermoTavolo.abbina()">Collega</button></div>' +
-        '<h3 class="st-gruppo">Su questo dispositivo</h3><p style="line-height:1.55;">Se la TV è collegata al computer con il cavo, apri una finestra e spostala lì. Funziona anche senza internet.</p><button type="button" class="btn btn-secondary" onclick="SchermoTavolo.finestra()">Apri la finestra</button>';
+        (prima ? '' : due) + '<h3 class="st-gruppo">In una finestra da spostare</h3><p style="line-height:1.55;">Si apre su questo schermo e la porti tu dove serve. Funziona anche senza internet.</p><button type="button" class="btn btn-secondary" onclick="SchermoTavolo.finestra()">Apri la finestra</button>';
     }
     el.innerHTML = h;
   };
@@ -233,7 +235,38 @@ const SchermoTavolo = (() => {
   const _vai = (k) => { _scheda = k; disegna(); };
   const _cercaVoce = (v) => { _cerca = v; $('st-elenco').innerHTML = _elenco(); };
 
-  let _finestra = null;
+  let _finestra = null, _intera = false, _prossimo = 0;
+  // ── Secondo schermo dello stesso computer (Chrome ed Edge): il master puo' non vederlo,
+  // quindi la finestra nasce gia' di la' e lo schermo intero si comanda da qui.
+  const _sa = () => typeof window.getScreenDetails === 'function';
+  const _aperta = () => !!_finestra && !_finestra.closed;
+  const _dallaFinestra = (m) => {
+    if (m === 'intero-si' || m === 'intero-no') { _intera = m === 'intero-si'; ridisegna(); }
+    else if (m === 'intero-errore') Toast.show('Il browser non ha messo la finestra a schermo intero. Tocca di nuovo Schermo intero', 'warning', 5000);
+    else if (m === 'chiusa') setTimeout(() => { if (!_aperta()) { _intera = false; ridisegna(); } }, 400);
+  };
+  const secondo = async () => {
+    let d;
+    try { d = await window.getScreenDetails(); }
+    catch (e) { Toast.show('Per aprire sul secondo schermo il browser deve avere il permesso di gestire le finestre: si dà dalle impostazioni del sito, accanto all\'indirizzo', 'warning', 8000); return; }
+    const altri = d.screens.filter((x) => x !== d.currentScreen);
+    if (!altri.length) { Toast.show('Vedo un solo schermo. Se il secondo è collegato, nelle impostazioni del computer scegli Estendi e non Duplica', 'warning', 8000); return; }
+    // Con tre o piu' schermi ogni tocco passa al successivo
+    const a = altri[_prossimo++ % altri.length];
+    // Chiusa direttamente se la conosco; il messaggio serve se la pagina e' stata ricaricata
+    if (_aperta()) _finestra.close(); else canale()?.postMessage('chiudi');
+    _intera = false;
+    _finestra = window.open(indirizzo('qui'), 'pgs-tavolo-' + Date.now(), 'popup,left=' + a.availLeft + ',top=' + a.availTop + ',width=' + a.availWidth + ',height=' + a.availHeight);
+    if (!_finestra) { Toast.show('La finestra non si è aperta: tocca di nuovo il pulsante. Se non basta, consenti le finestre per questo sito', 'warning', 6000); return; }
+    ridisegna();
+    Toast.show('Aperto sul secondo schermo. Ora tocca Schermo intero', 'success', 5000);
+  };
+  // Il tocco avviene qui, lo schermo intero di la': il permesso del tocco si passa con "delegate"
+  const intero = () => { if (!_aperta()) { ridisegna(); return; } _finestra.postMessage(_intera ? 'pgs-esci' : 'pgs-intero', { targetOrigin: location.origin, delegate: 'fullscreen' }); };
+  const chiudiFinestra = () => { canale()?.postMessage('chiudi'); if (_aperta()) _finestra.close(); _finestra = null; _intera = false; ridisegna(); };
+  const _secondoHTML = () => !_sa() ? '' : '<h3 class="st-gruppo">Su un secondo schermo</h3>' + (_aperta()
+    ? '<p style="line-height:1.55;">' + (_intera ? 'I giocatori hanno lo schermo intero.' : 'La finestra è aperta. Mettila a schermo intero da qui.') + '</p><div class="st-tasti"><button type="button" class="btn ' + (_intera ? 'btn-secondary' : 'btn-primary') + '" onclick="SchermoTavolo.intero()">' + (_intera ? 'Esci da schermo intero' : 'Schermo intero') + '</button>' + '<button type="button" class="btn btn-ghost" onclick="SchermoTavolo.secondo()">Riapri sull\'altro schermo</button><button type="button" class="btn btn-ghost" onclick="SchermoTavolo.chiudiFinestra()">Chiudi la finestra</button></div>'
+    : '<p style="line-height:1.55;">Per un monitor o una TV collegati a questo computer. Si apre direttamente di là, senza trascinare niente. La prima volta il browser chiede un permesso. Funziona anche senza internet.</p><button type="button" class="btn btn-primary" onclick="SchermoTavolo.secondo()">Apri sul secondo schermo</button>');
   const finestra = () => { canale(); _finestra = window.open(indirizzo('qui'), 'pgs-tavolo', 'width=1100,height=700'); if (!_finestra) Toast.show('Il browser ha bloccato la finestra: consenti le finestre per questo sito', 'warning', 5000); };
   // La TV mostra un codice e ascolta li'; il master ci scrive quale schermo aprire
   const abbina = async () => {
@@ -263,7 +296,7 @@ const SchermoTavolo = (() => {
   let _chiave = '';
   const tessera = () => {
     const b = $('st-tessera'); if (!b || !camp()) return;
-    const s = imp(), k = JSON.stringify([camp().id, s.attivo, s.buio, s.scena, orologi(), descrivi(), rapide().map((x) => [x.id, x.nome, x.img.length, x.img.slice(-40)])]);
+    const s = imp(), k = JSON.stringify([camp().id, s.attivo, s.buio, s.scena, _sa() && window.screen.isExtended, _aperta(), _intera, orologi(), descrivi(), rapide().map((x) => [x.id, x.nome, x.img.length, x.img.slice(-40)])]);
     if (k === _chiave && b.firstChild) return;
     _chiave = k;
     const r = rapide();
@@ -271,6 +304,7 @@ const SchermoTavolo = (() => {
       (r.length ? '<div class="st-rapide">' + r.map((x) => { const ora = s.scena?.gruppo === x.g && s.scena?.id === x.id; return '<button type="button" class="st-voce' + (ora ? ' ora' : '') + '" aria-pressed="' + ora + '" onclick="SchermoTavolo.mostraDaScheda(\'' + x.g + '\',\'' + esc(x.id) + '\')"><img src="' + _src(x.img) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span>' + esc(x.nome) + '</span></button>'; }).join('') + '</div>' : '') +
       (orologi().length ? '<div class="ot-mini">' + orologi().map((o) => '<button type="button" onclick="SchermoTavolo.cambia(\'' + o.id + '\',1)" title="Avanza di uno" aria-label="' + esc(o.nome) + ': ' + o.pieni + ' di ' + o.max + ', avanza di uno">' + orologio(o) + '<span>' + esc(o.nome) + '</span></button>').join('') + '</div>' : '') +
       '<div class="st-tasti"><button type="button" class="btn btn-sm btn-secondary" onclick="SchermoTavolo.apri(\'mostra\')">' + (r.length ? 'Tutte le immagini' : 'Mostra un\'immagine') + '</button><button type="button" class="btn ' + (s.attivo ? 'btn-secondary' : 'btn-primary') + ' btn-sm" onclick="SchermoTavolo.apri(\'collega\')">' + (s.attivo ? 'Codice QR' : 'Collega con QR') + '</button><button type="button" class="btn btn-secondary btn-sm" onclick="SchermoTavolo.apri(\'orologi\')">Orologi</button>' +
+      (_sa() && (window.screen.isExtended || _aperta()) ? '<button type="button" class="btn btn-secondary btn-sm" onclick="SchermoTavolo.' + (_aperta() ? 'intero()">' + (_intera ? 'Esci da schermo intero' : 'Schermo intero') : 'secondo()">Secondo schermo') + '</button>' : '') +
       (s.scena || s.buio ? '<button type="button" class="btn btn-ghost btn-sm" onclick="SchermoTavolo.oscura()">' + (s.buio ? 'Riaccendi' : 'Oscura') + '</button>' : '') + '</div>';
   };
 
@@ -378,7 +412,14 @@ const SchermoTavolo = (() => {
 
     if (PARAM === 'qui') {
       const bc = new BroadcastChannel(CANALE); let visto = false;
-      bc.onmessage = (e) => { if (e.data && typeof e.data === 'object') { visto = true; mostraDati(e.data); } };
+      window.addEventListener('message', (e) => {
+        if (e.origin !== location.origin || e.source !== window.opener) return;
+        if (e.data === 'pgs-esci') document.exitFullscreen?.().catch(() => {});
+        else if (e.data === 'pgs-intero') document.documentElement.requestFullscreen().catch(() => bc.postMessage('intero-errore'));
+      });
+      document.addEventListener('fullscreenchange', () => bc.postMessage(document.fullscreenElement ? 'intero-si' : 'intero-no'));
+      window.addEventListener('pagehide', () => bc.postMessage('chiusa'));
+      bc.onmessage = (e) => { if (e.data === 'chiudi') window.close(); else if (e.data && typeof e.data === 'object') { visto = true; mostraDati(e.data); } };
       bc.postMessage('ciao');
       setTimeout(() => { if (!visto) attesa('Tieni aperta la tua campagna nell\'altra finestra:<br>quello che mostri compare qui.'); }, 1500);
       return;
@@ -420,5 +461,5 @@ const SchermoTavolo = (() => {
     document.addEventListener('campagna-cambiata', () => { _fileLocale = ''; _conNome = false; setTimeout(inviaQui, 50); });
   }
 
-  return { apri, testo, soloAdAlcuni, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
+  return { apri, testo, soloAdAlcuni, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, secondo, intero, chiudiFinestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
 })();
