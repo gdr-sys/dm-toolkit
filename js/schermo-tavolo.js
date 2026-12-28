@@ -687,7 +687,7 @@ const SchermoTavolo = (() => {
       setInterval(() => {
         if (!camp()) return;
         const s = imp(), k = s.turni || s.tempo || s.durate || s.scheda || s.negozio ? JSON.stringify([camp().id, _vivo(), ContenutiTavolo.foglioScheda(s.scheda), s.negozio && ContenutiTavolo.listino(s.negozio)]) : '';
-        if (k !== _vivoInviato) { const prima = _vivoInviato; _vivoInviato = k; if (k && prima) _aggiorna(); }
+        if (k !== _vivoInviato) { _vivoInviato = k; if (k) _aggiorna(); }
         if (_teleVivo) { const a = altroHTML(); if (a !== _altroInviato) { _altroInviato = a; _inviaTele(); } }
       }, 1000);
       // Le schede cambiano (altra immagine, altro nome): lo schermo in questo dispositivo segue
