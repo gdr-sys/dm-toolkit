@@ -1,12 +1,12 @@
 /* Pocket GM Screen (già DM Toolkit) — © 2026 Noemi Marcolini. Tutti i diritti riservati. Vedi LICENSE. */
 // Cambiare il numero quando cambia l'elenco dei file precaricati, cosi' il nuovo service
 // worker scarica di nuovo tutto e cancella la cache vecchia.
-const CACHE_NAME = 'dm-toolkit-v102';
+const CACHE_NAME = 'dm-toolkit-v103';
 const APP_SHELL = [
   './',
   './index.html',
   './scopri/privacy.html', './scopri/sito.css',
-  './tavolo/index.html', './telecomando/index.html', './js/telecomando.js',
+  './tavolo/index.html', './tavolo/anteprima/index.html', './telecomando/index.html', './js/telecomando.js',
   './manifest.json',
   './css/base.css',
   './css/components.css',

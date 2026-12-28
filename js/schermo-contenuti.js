@@ -50,20 +50,22 @@ const ContenutiTavolo = (() => {
   const spunta = (k, si) => { if (!_scelta) return; if (k === '_img') _scelta.img = !!si; else _scelta.campi = si ? [...new Set([..._scelta.campi, k])] : _scelta.campi.filter((x) => x !== k); };
   const scelta = () => _scelta;
 
+  // Una riga per riconoscerla: ruolo, tipo, classe
+  const _sotto = (v) => { const t = ['ruolo', 'tipo', 'tipo_base', 'classe', 'categoria', 'stato'].map((k) => pulito(v.x[k])).find(Boolean); return t ? '<small>' + esc(t.slice(0, 70)) + '</small>' : ''; };
   const wikiHTML = () => {
     if (_scelta) {
       const v = scheda(_scelta.g, _scelta.id);
       if (v) {
         const riga = (k, et, su, testo) => '<label class="st-campo"><input type="checkbox" ' + (su ? 'checked' : '') + ' onchange="SchermoTavolo.campoScheda(\'' + esc(k) + '\',this.checked)"><span><strong>' + esc(et) + '</strong>' + (testo ? '<small>' + esc(testo.slice(0, 150)) + (testo.length > 150 ? '…' : '') + '</small>' : '') + '</span></label>';
         const l = campi(v), su = camp().schermoTavolo?.scheda;
-        return '<div class="st-scelta"><button type="button" class="btn btn-ghost" onclick="SchermoTavolo.scegliScheda()">Tutte le schede</button><h3 class="st-gruppo">' + esc(v.nome) + '</h3><p>Spunta quello che i giocatori possono leggere.</p>' +
+        return '<div class="st-scelta"><button type="button" class="btn btn-ghost" onclick="SchermoTavolo.scegliScheda()">Tutte le schede</button><div class="st-scelta-testa">' + (v.immagine ? '<img data-da="' + _scelta.g + '|' + esc(v.id) + '" alt="">' : '') + '<h3 class="st-gruppo">' + esc(v.nome) + '</h3></div><p>Spunta quello che i giocatori possono leggere.</p>' +
           (v.immagine ? riga('_img', 'Immagine', _scelta.img) : '') + l.map((f) => riga(f.k, f.et + (f.segreto ? ' (segreto)' : ''), _scelta.campi.includes(f.k), f.testo)).join('') +
           (l.length || v.immagine ? '' : '<p>Questa scheda è ancora vuota: si vede solo il nome.</p>') +
           '<div class="st-tasti"><button type="button" class="btn btn-primary" onclick="SchermoTavolo.mostraScheda()">' + (su && su.g === _scelta.g && su.id === _scelta.id ? 'Aggiorna' : 'Mostra') + '</button></div></div>';
       }
       _scelta = null;
     }
-    const h = SEZIONI.map(([g, nome]) => { const l = _dati(g); return l.length ? '<details data-gruppo="' + g + '" class="st-testo"><summary>' + nome + ' (' + l.length + ')</summary>' + l.map((v) => '<button type="button" class="st-scheda" data-cerca="' + esc(v.nome.toLowerCase()) + '" onclick="SchermoTavolo.scegliScheda(\'' + g + '\',\'' + esc(v.id) + '\')">' + esc(v.nome) + '</button>').join('') + '</details>' : ''; }).join('');
+    const h = SEZIONI.map(([g, nome]) => { const l = _dati(g); return l.length ? '<details data-gruppo="' + g + '" class="st-testo"><summary>' + nome + ' (' + l.length + ')</summary>' + l.map((v) => '<button type="button" class="st-scheda" data-cerca="' + esc(v.nome.toLowerCase()) + '" onclick="SchermoTavolo.scegliScheda(\'' + g + '\',\'' + esc(v.id) + '\')">' + (v.immagine ? '<img data-da="' + g + '|' + esc(v.id) + '" alt="" loading="lazy">' : '<i aria-hidden="true">' + esc(v.nome.charAt(0)) + '</i>') + '<span>' + esc(v.nome) + _sotto(v) + '</span></button>').join('') + '</details>' : ''; }).join('');
     return h ? '<input type="search" class="form-input st-cercawiki" autocomplete="off" placeholder="Cerca nella Wiki" aria-label="Cerca nella Wiki" oninput="this.closest(\'[data-wiki]\').dispatchEvent(new CustomEvent(\'cerca\',{detail:this.value}))">' + h : '<p class="st-spiega">Le schede che crei nella Wiki compaiono qui, pronte da mostrare.</p>';
   };
   // Lo stesso filtro sta in js/telecomando.js, che non carica questo file
@@ -72,21 +74,38 @@ const ContenutiTavolo = (() => {
   // ── Documenti dello Scrittoio ──
   const documenti = () => (camp()?.wiki?.lore || []).filter((n) => n.scrittoio?.op).map((n) => ({ id: n.id, nome: nomeDi(n), voce: n.scrittoio.voce, op: n.scrittoio.op, contenuto: n.contenuto }));
   const documento = (id) => documenti().find((d) => d.id === id) || null;
+  // Un documento salvato, oppure la bozza che si stava scrivendo (la ricetta sta nella scena)
+  const diScena = (x) => x.tipo === 'bozza' ? { id: x.id, nome: x.nome || 'Documento', voce: x.voce, op: x.op } : x.tipo === 'doc' ? documento(x.id) : null;
   const _fatti = {}, _inCorso = {};
-  const immagineDoc = (id, pronto) => {
-    const d = documento(id); if (!d) return '';
-    const k = id + JSON.stringify(d.op);
+  const immagineDoc = (d, pronto) => {
+    if (!d) return '';
+    const id = d.id, k = id + JSON.stringify(d.op);
     if (_fatti[id]?.k === k) return _fatti[id].img;
     if (_inCorso[id] !== k) {
       _inCorso[id] = k;
-      Scrittoio.rendi(d.voce, d.op).then((img) => { _fatti[id] = { k, img }; pronto?.(); }).catch(() => { _fatti[id] = { k, img: '' }; Toast.show('Non riesco a disegnare "' + d.nome + '": mostro il testo', 'warning', 4000); pronto?.(); }).finally(() => { delete _inCorso[id]; });
+      Scrittoio.rendi(d.voce, d.op).then((img) => { _fatti[id] = { k, img }; }).catch(() => { _fatti[id] = { k, img: '' }; Toast.show('Non riesco a disegnare "' + d.nome + '"', 'warning', 4000); }).finally(() => { delete _inCorso[id]; pronto?.(); });
     }
     return _fatti[id]?.img || '';
   };
-  const inCorso = (id) => !!_inCorso[id];
   // Per lo schermo lontano: l'immagine gia' su Drive, se il documento e' stato salvato da collegati
-  const linkDoc = (id) => { const m = String(documento(id)?.contenuto || '').match(/<img[^>]+src="(https?:[^"]+)"/); return m ? m[1].replace(/&amp;/g, '&') : ''; };
-  const testoDoc = (id) => { const d = documento(id), o = d?.op; return o ? { titolo: o.titolo || d.nome, testo: [o.soggetto, o.corpo, o.premio, o.firma].filter(Boolean).join('\n\n').slice(0, 4000) } : null; };
+  const linkDoc = (d) => { const m = String(d?.contenuto || '').match(/<img[^>]+src="(https?:[^"]+)"/); return m ? m[1].replace(/&amp;/g, '&') : ''; };
+
+  // Miniature: una alla volta, per non bloccare la pagina con tanti documenti
+  const _mini = {}; let _coda = [], _lavora = false;
+  const miniatura = (d) => {
+    const k = JSON.stringify(d.op);
+    if (_mini[d.id]?.k === k) return _mini[d.id].img;
+    if (!_coda.some((x) => x.id === d.id)) _coda.push(d);
+    if (!_lavora) { _lavora = true; setTimeout(_prossima, 150); }
+    return '';
+  };
+  const _prossima = async () => {
+    const d = _coda[0]; if (!d) { _lavora = false; return; }
+    let img = ''; try { img = await Scrittoio.rendi(d.voce, d.op, 320); } catch (e) {}
+    _mini[d.id] = { k: JSON.stringify(d.op), img }; _coda.shift();
+    if (img) SchermoTavolo.miniaturaPronta(d.id, img);
+    setTimeout(_prossima, 30);
+  };
 
   // ── Negozi ──
   const negozi = () => Negozi.tutti().map(({ n, loc }) => ({ id: n.id, nome: nomeDi(n), luogo: loc ? nomeDi(loc) : '', quanti: (n.oggetti || []).length, n }));
@@ -102,7 +121,7 @@ const ContenutiTavolo = (() => {
   const docHTML = (inVista) => {
     const NOMI = Object.fromEntries(Object.entries(Documenti.TIPI).map(([k, v]) => [k, v.nome])), d = documenti(), n = negozi();
     const riga = (nome, sotto, su, fai) => '<div class="st-riga"><div><strong>' + esc(nome) + '</strong><p>' + esc(sotto) + '</p></div><button type="button" class="btn ' + (su ? 'st-attiva' : 'btn-secondary') + '" aria-pressed="' + !!su + '" onclick="SchermoTavolo.' + fai + '">' + (su ? 'Visibile' : 'Mostra') + '</button></div>';
-    return '<h3 class="st-gruppo">Documenti dello Scrittoio</h3>' + (d.length ? d.map((x) => riga(x.nome, NOMI[x.voce] || 'Documento', inVista.doc(x.id), 'mostraDoc(\'' + esc(x.id) + '\')')).join('') : '<p class="st-spiega">Lettere, taglie, editti e mappe che salvi dallo Scrittoio compaiono qui.</p>') +
+    return '<h3 class="st-gruppo">Documenti dello Scrittoio</h3>' + (d.length ? '<div class="st-griglia st-fogli">' + d.map((x) => { const su = inVista.doc(x.id), m = miniatura(x); return '<button type="button" class="st-voce' + (su ? ' ora' : '') + '" aria-pressed="' + su + '" onclick="SchermoTavolo.mostraDoc(\'' + esc(x.id) + '\')"><img data-mini="' + esc(x.id) + '" alt=""' + (m ? ' src="' + m + '"' : '') + '><span>' + esc(x.nome) + '<small>' + esc(NOMI[x.voce] || 'Documento') + '</small></span></button>'; }).join('') + '</div>' : '<p class="st-spiega">Lettere, taglie, editti e mappe che salvi dallo Scrittoio compaiono qui.</p>') +
       '<h3 class="st-gruppo">Negozi</h3>' + (n.length ? n.map((x) => riga(x.nome, [x.luogo, x.quanti === 1 ? '1 oggetto' : x.quanti + ' oggetti'].filter(Boolean).join(', '), inVista.negozio === x.id, 'mostraNegozio(\'' + esc(x.id) + '\')')).join('') : '<p class="st-spiega">I negozi della campagna compaiono qui con prezzi e quantità.</p>');
   };
 
@@ -118,5 +137,5 @@ const ContenutiTavolo = (() => {
   // I fogli di testo da mandare allo schermo, sempre aggiornati
   const foglioScheda = (s) => { const v = s && scheda(s.g, s.id); return v ? { titolo: v.nome, campi: campi(v).filter((f) => s.campi.includes(f.k)).map((f) => ({ et: f.et.split(' / ')[0].replace(/ DM$/, ''), testo: f.testo, solo: f.k === 'contenuto' })) } : null; };
 
-  return { SEZIONI, scheda, scegli, spunta, scelta, wikiHTML, filtra, documenti, documento, immagineDoc, inCorso, linkDoc, testoDoc, listino, docHTML, testi, foglioScheda, pulito };
+  return { SEZIONI, scheda, scegli, spunta, scelta, wikiHTML, filtra, documenti, documento, diScena, immagineDoc, linkDoc, listino, docHTML, testi, foglioScheda, pulito };
 })();

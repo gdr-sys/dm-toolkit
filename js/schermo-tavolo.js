@@ -31,12 +31,13 @@
 const SchermoTavolo = (() => {
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const $ = (id) => document.getElementById(id);
+  const ANTEPRIMA = document.documentElement.hasAttribute('data-anteprima'); // lo schermo in piccolo, dentro la finestra del master
   const E_LO_SCHERMO = document.documentElement.dataset.pagina === 'tavolo';
-  const PARAM = E_LO_SCHERMO ? new URLSearchParams(location.search).get('s') : null;
+  const PARAM = ANTEPRIMA ? 'qui' : E_LO_SCHERMO ? new URLSearchParams(location.search).get('s') : null;
   const indirizzo = (s) => new URL('tavolo/?s=' + s, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
   const CANALE = 'pgs-tavolo';
   // Da alzare quando cambia quello che lo schermo sa mostrare: una finestra rimasta aperta si ricarica da sola
-  const VERSIONE = 101;
+  const VERSIONE = 103;
   // Con l'app aperta in due schede comanda quella usata per ultima: lo schermo e il telecomando ignorano l'altra
   const SCHEDA = Math.random().toString(36).slice(2);
   let _toccata = 0;
@@ -86,7 +87,7 @@ const SchermoTavolo = (() => {
   ];
   const voce = (g, id) => { const c = camp(), x = c && (GRUPPI.find((t) => t[0] === g)?.[2](c) || []).find((v) => v[0] === id); return x ? { nome: x[1] || '', immagine: x[2] || '' } : null; };
 
-  const immagineDi = (s) => !s ? '' : s.tipo === 'file' ? _file[s.id] || '' : s.tipo === 'doc' ? ContenutiTavolo.immagineDoc(s.id, () => _aggiorna()) : voce(s.gruppo, s.id)?.immagine || '';
+  const immagineDi = (s) => !s ? '' : s.tipo === 'file' ? _file[s.id] || '' : s.tipo === 'doc' || s.tipo === 'bozza' ? ContenutiTavolo.immagineDoc(ContenutiTavolo.diScena(s), () => _aggiorna()) : voce(s.gruppo, s.id)?.immagine || '';
 
   // Turni, data ed effetti si leggono dall'app al momento
   const _turni = () => {
@@ -102,21 +103,20 @@ const SchermoTavolo = (() => {
   const _effetti = () => { try { return Durate.rimasti(); } catch (e) { return []; } };
   const _vivo = () => { const s = imp(); return { turni: s.turni ? _turni().filter((x) => x.visibile).map((x) => ({ nome: x.nome, ora: x.ora })) : [], tempo: s.tempo ? _tempo() : null, durate: s.durate ? _effetti() : [] }; };
 
-  // I fogli scritti: testo libero, scheda della Wiki, listino, e i documenti che non hanno un'immagine da mandare
-  const _fogli = (link) => {
+  // I fogli scritti: testo libero, scheda della Wiki, listino
+  const _fogli = () => {
     const s = imp();
     return [
       s.testo && { titolo: s.testo.titolo || '', testo: String(s.testo.testo || '').slice(0, 4000) },
       ContenutiTavolo.foglioScheda(s.scheda), s.negozio && ContenutiTavolo.listino(s.negozio),
-      ...s.scene.map((x, i) => x.tipo === 'doc' && link[i] === '' && !ContenutiTavolo.inCorso(x.id) ? ContenutiTavolo.testoDoc(x.id) : null),
     ].filter(Boolean).slice(0, 4);
   };
   const _pacchetto = (link) => {
-    const s = imp(), immagini = s.scene.map((x, i) => ({ immagine: link[i] || '', titolo: x.nome && x.tipo === 'voce' ? voce(x.gruppo, x.id)?.nome || '' : '' })).filter((x) => x.immagine);
+    const s = imp(), immagini = s.scene.map((x, i) => ({ immagine: link[i]?.ricetta ? '' : link[i] || '', ...(link[i]?.ricetta ? { ricetta: link[i].ricetta } : {}), titolo: x.nome && x.tipo === 'voce' ? voce(x.gruppo, x.id)?.nome || '' : '' })).filter((x) => x.immagine || x.ricetta);
     return {
-      nome: camp()?.name || '', buio: !!s.buio, aggiornatoAt: Date.now(), v: VERSIONE, quando: _quando(), immagini, fogli: _fogli(link),
+      nome: camp()?.name || '', buio: !!s.buio, aggiornatoAt: Date.now(), v: VERSIONE, quando: _quando(), immagini, fogli: _fogli(),
       // Per gli schermi aperti prima di questo aggiornamento, che conoscono una sola immagine
-      scena: immagini[0] || null,
+      scena: immagini.find((x) => x.immagine) || null,
       testo: s.testo ? { titolo: s.testo.titolo || '', testo: String(s.testo.testo || '').slice(0, 4000) } : null,
       orologi: orologi().filter((o) => o.tavolo).map((o) => ({ nome: o.nome || '', max: o.max, pieni: o.pieni })),
       ..._vivo(),
@@ -125,7 +125,7 @@ const SchermoTavolo = (() => {
 
   // ── Invio ──
   let _bc = null, _qui = false;   // _qui: una finestra dei giocatori e' aperta in questo browser, anche da prima di ricaricare l'app
-  const canale = () => { if (!_bc && typeof BroadcastChannel !== 'undefined') { _bc = new BroadcastChannel(CANALE); _bc.onmessage = (e) => { if (e.data === 'ciao') { _qui = true; inviaQui(); tessera(); } else if (e.data === 'presente') _qui = true; else if (typeof e.data === 'string') _dallaFinestra(e.data); }; } return _bc; };
+  const canale = () => { if (!_bc && typeof BroadcastChannel !== 'undefined') { _bc = new BroadcastChannel(CANALE); _bc.onmessage = (e) => { if (e.data === 'ciao-anteprima') inviaQui(); else if (e.data === 'ciao') { _qui = true; inviaQui(); tessera(); } else if (e.data === 'presente') _qui = true; else if (typeof e.data === 'string') _dallaFinestra(e.data); }; } return _bc; };
   const _piena = (img) => img && !/^(data:|https?:|blob:)/.test(img) ? new URL(img, location.href).href : /^https?:/.test(img) && typeof DriveBackup !== 'undefined' ? DriveBackup.toEmbeddableUrl(img) : img;
   const inviaQui = () => { if (!camp()) return; try { canale()?.postMessage(_pacchetto(imp().scene.map((x) => _piena(immagineDi(x))))); } catch (e) {} };
 
@@ -137,14 +137,19 @@ const SchermoTavolo = (() => {
     if (!utente) { _esito('Schermo non aggiornato: serve l\'accesso (Accedi in alto a destra).'); return; }
     try {
       const link = await Promise.all(s.scene.map(async (x) => {
-        if (x.tipo === 'doc') { const gia = ContenutiTavolo.linkDoc(x.id); if (gia) return _piena(gia); }
+        // I documenti viaggiano come ricetta, poche righe di testo: li ridisegna lo schermo, anche senza Drive
+        const d = ContenutiTavolo.diScena(x), rc = d && Scrittoio.ricetta(d.voce, d.op);
+        if (rc?.intera) return { ricetta: rc.testo };
+        if (d && ContenutiTavolo.linkDoc(d)) return _piena(ContenutiTavolo.linkDoc(d));
         const im = immagineDi(x); if (!im) return '';
         const k = im.length + im.slice(-60), l = await (_link[k] || (_link[k] = Condividi.linkImmagine(im, 'schermo-tavolo')));
         if (!l) delete _link[k];
-        return l || '';
+        if (l) return l;
+        const st = x.tipo === 'voce' && x.gruppo === 'fazioni' && (camp().factions || []).find((f) => f.id === x.id)?.stemma;
+        return rc ? { ricetta: rc.testo } : st ? { ricetta: Scrittoio.ricetta('stemma', st).testo } : '';
       }));
       if (mio !== _giro) return;           // nel frattempo si e' scelta un'altra cosa
-      if (s.scene.some((x, i) => !link[i] && x.tipo !== 'doc' && immagineDi(x)) && !s.buio) {
+      if (s.scene.some((x, i) => !link[i] && immagineDi(x)) && !s.buio) {
         if (!_avvisatoDrive) { _avvisatoDrive = true; Toast.show('Alcune immagini sono solo sul tuo dispositivo: collega Google Drive per mandarle allo schermo lontano', 'warning', 6000); }
         _esito('Alcune immagini sono solo su questo dispositivo: collega Google Drive per mandarle allo schermo lontano.');
       } else _esito('');
@@ -189,8 +194,9 @@ const SchermoTavolo = (() => {
     if (x.img && voce(x.g, x.id)?.immagine && !inMostra(x.g, x.id)) { const s = imp(); if (s.piu && s.scene.length >= MAX) _pieno(); else { _metti({ tipo: 'voce', gruppo: x.g, id: x.id, nome: _conNome }, { scheda }); return; } }
     _salva({ scheda, buio: false });
   };
-  // Un'immagine gia' pronta (il documento che si sta scrivendo nello Scrittoio): resta in memoria come quelle dal dispositivo
-  const mostraImmagine = (img, nome) => { const id = 'f_' + Date.now(); if (!imp().piu) _file = {}; _file[id] = img; _metti({ tipo: 'file', id, titolo: nome || '' }); };
+  // Il documento che si sta scrivendo nello Scrittoio, com'e' adesso
+  const mostraBozza = (voce, op, nome) => { _metti({ tipo: 'bozza', id: 'bz_' + Date.now(), voce, op, nome }); };
+  const miniaturaPronta = (id, img) => { document.querySelectorAll('#st-corpo [data-mini]').forEach((e) => { if (e.dataset.mini === id) e.src = img; }); if (_teleVivo) _tc?.postMessage({ mini: id, img, da: SCHEDA }); };
   const avviso = (cosa) => Toast.show(collegato() ? 'Sullo schermo del tavolo: ' + cosa : 'Pronto: i giocatori lo vedono appena colleghi lo schermo', collegato() ? 'success' : 'info');
   const piuSiNo = (v) => _salva({ piu: !!v, ...(v ? {} : { scene: imp().scene.slice(-1) }) });
   // Per le scene pronte: tutte le immagini che si possono mostrare, e se c'e' uno schermo acceso
@@ -278,8 +284,8 @@ const SchermoTavolo = (() => {
   const visibili = () => {
     const s = imp(), l = [];
     s.scene.forEach((sc, i) => {
-      const doc = sc.tipo === 'doc' ? ContenutiTavolo.documento(sc.id) : null, v = sc.tipo === 'voce' ? voce(sc.gruppo, sc.id) : null, img = immagineDi(sc);
-      if (doc) { l.push({ tipo: 'Documento', nome: doc.nome, img, via: 'togliImmagine(' + i + ')' }); return; }
+      const doc = ContenutiTavolo.diScena(sc), v = sc.tipo === 'voce' ? voce(sc.gruppo, sc.id) : null, img = immagineDi(sc);
+      if (doc) { l.push({ tipo: doc.voce === 'stemma' ? 'Stemma' : 'Documento', nome: doc.nome, img, via: 'togliImmagine(' + i + ')' }); return; }
       if (sc.tipo === 'file' || v?.immagine) l.push({ tipo: 'Immagine', nome: v ? v.nome || 'Senza nome' : sc.titolo || 'Dal dispositivo', nota: v && sc.nome ? 'con il nome' : !img ? 'da scegliere di nuovo' : '', img, via: 'togliImmagine(' + i + ')' });
     });
     if (s.testo) l.push({ tipo: 'Testo', nome: s.testo.titolo || String(s.testo.testo).slice(0, 60), via: 'togliTesto()' });
@@ -296,7 +302,7 @@ const SchermoTavolo = (() => {
   const vedonoHTML = () => {
     const s = imp(), l = visibili();
     return '<div class="st-ora"><div class="st-ora-testa"><strong>' + (s.buio ? 'Schermo oscurato' : 'I giocatori vedono') + '</strong><button type="button" class="btn ' + (s.buio ? 'st-attiva' : 'btn-secondary') + '" aria-pressed="' + !!s.buio + '" onclick="SchermoTavolo.oscura()">' + (s.buio ? 'Riaccendi' : 'Oscura') + '</button>' + (l.length > 1 ? '<button type="button" class="btn btn-ghost" onclick="SchermoTavolo.togli()">Togli tutto</button>' : '') + '</div>' +
-      (l.length ? (s.buio ? '<p>Quando lo riaccendi vedono:</p>' : '') + '<ul class="st-visti">' + l.map((x) => '<li><span class="st-mini">' + (x.img ? '<img src="' + _src(x.img) + '" alt="">' : x.o ? orologio(x.o) : ico(/Testo|Scheda|Listino|Documento/.test(x.tipo) ? '<path d="M5 6h14M5 11h14M5 16h9"/>' : SCHERMO, 20)) + '</span><span class="st-cosa"><small>' + x.tipo + (x.nota ? ', ' + esc(x.nota) : '') + '</small><span>' + esc(x.nome) + '</span></span><button type="button" class="btn btn-ghost" onclick="SchermoTavolo.' + x.via + '" aria-label="Togli ' + esc(x.nome) + ' dallo schermo">Togli</button></li>').join('') + '</ul>'
+      (l.length ? (s.buio ? '<p>Quando lo riaccendi vedono:</p>' : '') + '<ul class="st-visti">' + l.map((x) => '<li><span class="st-mini">' + (x.img ? '<img src="' + _src(x.img) + '" alt="">' : x.o ? orologio(x.o) : ico(/Testo|Scheda|Listino|Documento|Stemma/.test(x.tipo) ? '<path d="M5 6h14M5 11h14M5 16h9"/>' : SCHERMO, 20)) + '</span><span class="st-cosa"><small>' + x.tipo + (x.nota ? ', ' + esc(x.nota) : '') + '</small><span>' + esc(x.nome) + '</span></span><button type="button" class="btn btn-ghost" onclick="SchermoTavolo.' + x.via + '" aria-label="Togli ' + esc(x.nome) + ' dallo schermo">Togli</button></li>').join('') + '</ul>'
         : '<p>' + (s.buio ? 'Quando lo riaccendi vedono solo' : 'Solo') + ' il nome della campagna.</p>') + '</div>';
   };
   const _assicura = () => {
@@ -304,10 +310,10 @@ const SchermoTavolo = (() => {
     const o = document.createElement('div');
     o.className = 'modal-overlay hidden'; o.id = 'modal-schermo-tavolo'; o.style.display = 'none';
     o.innerHTML = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="st-h" style="max-width:760px;"><div class="modal-header"><h2 id="st-h" class="modal-title">Schermo del tavolo</h2>' +
-      '<button type="button" class="btn btn-ghost btn-icon" onclick="Modal.close(\'schermo-tavolo\')" aria-label="Chiudi">' + ico('<path d="M18 6L6 18M6 6l12 12"/>') + '</button></div><div class="modal-body" id="st-corpo"></div></div>';
+      '<button type="button" class="btn btn-ghost btn-icon" onclick="Modal.close(\'schermo-tavolo\')" aria-label="Chiudi">' + ico('<path d="M18 6L6 18M6 6l12 12"/>') + '</button></div><div class="modal-body" id="st-scorri"><div class="st-anteprima"><iframe title="Anteprima di quello che vedono i giocatori" tabindex="-1" data-src="' + new URL('tavolo/anteprima/', location.origin + location.pathname.replace(/[^/]*$/, '')).href + '"></iframe></div><div id="st-corpo"></div></div></div>';
     document.body.appendChild(o);
   };
-  const apri = (scheda) => { if (!camp()) { Toast.show('Apri prima una campagna', 'warning'); return; } _assicura(); _scheda = scheda || 'mostra'; _cerca = ''; canale(); disegna(); Modal.open('schermo-tavolo'); };
+  const apri = (scheda) => { if (!camp()) { Toast.show('Apri prima una campagna', 'warning'); return; } _assicura(); _scheda = scheda || 'mostra'; _cerca = ''; canale(); disegna(); Modal.open('schermo-tavolo'); const fr = $('modal-schermo-tavolo').querySelector('iframe'); if (!fr.src) fr.src = fr.dataset.src; };
 
   const _elenco = (q = _cerca.toLowerCase(), segna = true) => {
     const c = camp();
@@ -346,14 +352,15 @@ const SchermoTavolo = (() => {
   // ── Telecomando: una finestra a parte per il master ──
   // Si accettano solo questi comandi; il resto (accesso, QR, finestre) resta qui.
   const COMANDI = { mostraDoc: 1, mostraNegozio: 1, scegliScheda: 1, campoScheda: 1, mostraScheda: 1, togliScheda: 1, mostra: 1, piuSiNo: 1, turniSiNo: 1, tempoSiNo: 1, durateSiNo: 1, vistoSiNo: 1, vistiTutti: 1, oscura: 1, togli: 1, togliImmagine: 1, togliTesto: 1, nomeSiNo: 1, daFileScelto: 1, testo: 1, cambia: 1, aggiungiOrologio: 1, sulTavolo: 1, eliminaSubito: 1 };
-  let _tc = null, _teleVivo = false, _elencoInviato = '', _testiInviati = '', _wikiInviata = '';
+  let _tc = null, _teleVivo = false, _elencoInviato = '', _testiInviati = '', _wikiInviata = '', _docInviati = '';
   const _inviaTele = (tutto) => {
     if (!_teleVivo || !_tc) return;
     if (!camp()) { _tc.postMessage({ vuoto: true, da: SCHEDA }); return; }
-    const s = imp(), d = document.documentElement.dataset, m = { da: SCHEDA, quando: _quando(), nome: camp().name || '', tema: { theme: d.theme, colore: d.colore, card: d.card }, vedono: vedonoHTML(), orologi: orologiHTML('tco'), conNome: _conNome, esito: _esitoT, altro: altroHTML(), doc: _docHTML(), piu: s.piu, ora: s.scene.filter((x) => x.tipo === 'voce').map((x) => x.gruppo + '|' + x.id) };
+    const s = imp(), d = document.documentElement.dataset, m = { da: SCHEDA, quando: _quando(), nome: camp().name || '', tema: { theme: d.theme, colore: d.colore, card: d.card }, vedono: vedonoHTML(), orologi: orologiHTML('tco'), conNome: _conNome, esito: _esitoT, altro: altroHTML(), piu: s.piu, ora: s.scene.filter((x) => x.tipo === 'voce').map((x) => x.gruppo + '|' + x.id) };
     // L'elenco porta le immagini, che possono pesare: si manda solo quando cambia
-    const e = _elenco('', false), w = ContenutiTavolo.wikiHTML(), t = _testi(), tk = JSON.stringify(t);
+    const e = _elenco('', false), w = ContenutiTavolo.wikiHTML(), dh = _docHTML(), t = _testi(), tk = JSON.stringify(t);
     if (tutto || tk !== _testiInviati) { _testiInviati = tk; m.testi = t; m.testiHTML = _testiHTML(t); }
+    if (tutto || dh !== _docInviati) { _docInviati = dh; m.doc = dh; }
     if (tutto || w !== _wikiInviata) { _wikiInviata = w; m.wiki = w; }
     if (tutto || e !== _elencoInviato) { _elencoInviato = e; m.elenco = e; }
     if (tutto) m.css = $('st-css').textContent;
@@ -399,11 +406,11 @@ const SchermoTavolo = (() => {
         (prima ? '' : due) + '<h3 class="st-gruppo">In una finestra da spostare</h3><p style="line-height:1.55;">Si apre su questo schermo e la porti tu dove serve. Funziona anche senza internet.</p><button type="button" class="btn btn-secondary" onclick="SchermoTavolo.finestra()">Apri la finestra</button>';
     }
     el.innerHTML = h;
-    const w = el.querySelector('[data-wiki]'); if (w) w.addEventListener('cerca', ContenutiTavolo.filtra);
+    const w = el.querySelector('[data-wiki]'); if (w) { w.addEventListener('cerca', ContenutiTavolo.filtra); w.querySelectorAll('[data-da]').forEach((e) => { const [g, id] = e.dataset.da.split(/\|(.*)/); e.src = _src(voce(g, id)?.immagine || '').replace(/&amp;/g, '&'); }); }
   };
   // Aggiorna senza perdere quello che si sta scrivendo
   const ridisegna = () => {
-    if ($('modal-schermo-tavolo') && getComputedStyle($('modal-schermo-tavolo')).display !== 'none') { const t = $('st-corpo').scrollTop, prima = ['st-titolo', 'st-testo'].map((i) => $(i)?.value || ''), aperto = $('st-corpo').querySelector('.st-testo')?.open; disegna(); if ($('st-testo')) { $('st-titolo').value = prima[0]; $('st-testo').value = prima[1]; $('st-corpo').querySelector('.st-testo').open = !!aperto; } $('st-corpo').scrollTop = t; }
+    if ($('modal-schermo-tavolo') && getComputedStyle($('modal-schermo-tavolo')).display !== 'none') { const t = $('st-scorri').scrollTop, cw = $('st-corpo').querySelector('.st-cercawiki'), cerco = cw?.value || '', fuoco = cw && document.activeElement === cw, prima = ['st-titolo', 'st-testo'].map((i) => $(i)?.value || ''), aperto = $('st-corpo').querySelector('.st-testo')?.open; disegna(); if ($('st-testo')) { $('st-titolo').value = prima[0]; $('st-testo').value = prima[1]; $('st-corpo').querySelector('.st-testo').open = !!aperto; } const cn = $('st-corpo').querySelector('.st-cercawiki'); if (cn && cerco) { cn.value = cerco; cn.dispatchEvent(new Event('input')); } if (cn && fuoco) cn.focus(); $('st-scorri').scrollTop = t; }
     document.querySelectorAll('[data-blocco-orologi]').forEach((b) => { b.innerHTML = orologiHTML(b.dataset.bloccoOrologi); });
     tessera();
     _inviaTele();
@@ -517,7 +524,12 @@ const SchermoTavolo = (() => {
       .st-mini { width:44px; height:44px; flex-shrink:0; display:grid; place-items:center; border-radius:10px; overflow:hidden; color:var(--text-primary); background:color-mix(in oklch, var(--text-primary) 9%, transparent); } .st-mini img { width:100%; height:100%; object-fit:cover; } .st-mini .ot-disco { width:36px; }
       .st-riga { display:flex; align-items:center; gap:14px; padding:14px 0 10px; } .st-riga > div { flex:1; min-width:0; } .st-riga p { margin:4px 0 0; line-height:1.45; color:var(--text-secondary); }
       .st-turni { list-style:none; margin:0 0 6px; padding:0; } .st-turni li { display:flex; align-items:center; gap:10px; min-height:48px; padding:2px 12px; border-radius:12px; } .st-turni li > span { flex:1; min-width:0; font-weight:600; overflow-wrap:anywhere; } .st-turni small { font-weight:400; font-size:0.84rem; color:var(--text-secondary); } .st-turni li.ora { background:color-mix(in oklch, var(--ac) 16%, transparent); }
-      .st-scheda { display:block; width:100%; min-height:44px; padding:8px 12px; border:0; border-radius:10px; background:none; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; overflow-wrap:anywhere; } .st-scheda:hover { background:color-mix(in oklch, var(--text-primary) 9%, transparent); }
+      .st-anteprima { position:relative; width:100%; max-width:560px; aspect-ratio:16/9; margin:0 auto 12px; overflow:hidden; border-radius:12px; background:#0b0908; box-shadow:0 0 0 1px color-mix(in oklch, var(--text-primary) 16%, transparent); container-type:inline-size; }
+      .st-anteprima iframe { position:absolute; top:0; left:0; width:1280px; max-width:none; height:720px; border:0; pointer-events:none; transform-origin:0 0; transform:scale(calc(100cqw / 1280px)); }
+      .st-fogli .st-voce img { aspect-ratio:3/4; object-position:top; background:color-mix(in oklch, var(--text-primary) 6%, transparent); } .st-voce small { display:block; font-weight:400; font-size:0.84rem; opacity:.85; }
+      .st-scheda { display:flex; align-items:center; gap:12px; width:100%; min-height:44px; padding:8px 12px; border:0; border-radius:10px; background:none; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; overflow-wrap:anywhere; } .st-scheda > img, .st-scheda > i { width:44px; height:44px; flex-shrink:0; border-radius:10px; object-fit:cover; object-position:top; } .st-scheda > i { display:grid; place-items:center; font:400 1.4rem/1 var(--font-titoli, serif); background:color-mix(in oklch, var(--text-primary) 9%, transparent); color:var(--text-secondary); } .st-scheda > span { min-width:0; font-weight:600; } .st-scheda small { display:block; font-weight:400; font-size:0.86rem; color:var(--text-secondary); }
+      .st-scelta-testa { display:flex; align-items:center; gap:14px; margin:10px 0; } .st-scelta-testa img { width:72px; height:72px; border-radius:14px; object-fit:cover; object-position:top; } .st-scelta-testa .st-gruppo { margin:0; }
+      .st-scheda:hover { background:color-mix(in oklch, var(--text-primary) 9%, transparent); }
       .st-campo { display:flex; gap:12px; padding:10px 0; cursor:pointer; line-height:1.4; } .st-campo input { width:22px; height:22px; flex-shrink:0; accent-color:var(--ac); } .st-campo small { display:block; margin-top:2px; font-size:0.88rem; color:var(--text-secondary); overflow-wrap:anywhere; }
       :root:not([data-theme="light"]) .st-campo input { color-scheme:dark; }
       [data-wiki] [hidden] { display:none !important; } [data-wiki] .st-testo { margin-top:4px; } .st-scelta .st-gruppo { margin-top:12px; } .st-scelta p { margin:0 0 6px; color:var(--text-secondary); }
@@ -591,19 +603,30 @@ const SchermoTavolo = (() => {
     $('tv-pieno').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); };
     if (!document.documentElement.requestFullscreen) $('tv-pieno').remove();
     const sveglio = () => { try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (e) {} };
-    sveglio(); document.addEventListener('visibilitychange', () => { if (!document.hidden) sveglio(); });
+    if (!ANTEPRIMA) sveglio(); if (!ANTEPRIMA) document.addEventListener('visibilitychange', () => { if (!document.hidden) sveglio(); });
 
     let imgOra = '', testoOra = '';
     // Il testo si rimpicciolisce finche' ci sta: davanti allo schermo nessuno puo' scorrerlo
     const adatta = () => $('tv-scena').querySelectorAll('.tv-foglio').forEach((f) => { let n = Math.round(Math.min(40, Math.max(20, innerWidth * .028))); do f.style.fontSize = n + 'px'; while (f.scrollHeight > f.clientHeight + 1 && --n >= 12); });
     addEventListener('resize', adatta); document.fonts?.ready.then(adatta);
     const attesa = (x) => { imgOra = testoOra = ''; tv.className = ''; $('tv-scena').innerHTML = '<div class="tv-attesa">' + x + '</div>'; $('tv-alto').innerHTML = $('tv-orologi').innerHTML = ''; };
+    // Un documento dello Scrittoio dalla sua ricetta. I file per disegnarlo si caricano solo quando ne arriva uno
+    let _attrezzi = null;
+    const ridisegnaDoc = async (testo) => {
+      const base = new URL('../', document.currentScript?.src || document.querySelector('script[src*="schermo-tavolo"]').src);
+      const carica = (f) => new Promise((ok, no) => { const s = document.createElement('script'); s.src = new URL('js/' + f, base).href; s.onload = ok; s.onerror = no; document.head.append(s); });
+      _attrezzi = _attrezzi || (async () => { for (const f of ['svg-immagine.js', 'cartografo-motore.js', 'araldica.js', 'documenti.js']) await carica(f); })();
+      try { await _attrezzi; } catch (e) { _attrezzi = null; throw e; }
+      const r = JSON.parse(testo), px = (f) => SvgImmagine.fontDa(new URL('assets/fonts/' + f, base).href);
+      const m = r.voce === 'stemma' ? Araldica.genera({ ...r.op, nome: r.op.nome || '' }) : Documenti.genera({ ...r.op, tipo: r.voce, stemma: r.stemma, stemmaImg: null, iniziale: '', ritrattoImg: null });
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(SvgImmagine.conFont(m.svg, (await px('documenti-base.css')) + (await px('documenti.css'))));
+    };
     const mostraDati = (d) => {
       // Una volta sola per versione: se la copia salvata e' ancora vecchia non deve ricaricarsi all'infinito
       if (d?.v > VERSIONE && sessionStorage.getItem('pgs-tavolo-v') !== String(d.v)) { sessionStorage.setItem('pgs-tavolo-v', d.v); location.reload(); return; }
       if (!d || d.chiusa) { attesa('Questo schermo non è più collegato.<br>Chiedi al master un nuovo codice.'); return; }
       const or = Array.isArray(d.orologi) ? d.orologi : Object.values(d.orologi || {});
-      const lista = (v) => Array.isArray(v) ? v : Object.values(v || {}), im = (d.immagini ? lista(d.immagini) : d.scena ? [d.scena] : []).filter((x) => /^(https?:|data:image|blob:)/.test(x?.immagine || '')).slice(0, 4), tx = d.fogli ? lista(d.fogli).filter(Boolean) : d.testo?.testo ? [d.testo] : d.scena?.testo ? [d.scena] : [];
+      const lista = (v) => Array.isArray(v) ? v : Object.values(v || {}), im = (d.immagini ? lista(d.immagini) : d.scena ? [d.scena] : []).filter((x) => x?.ricetta || /^(https?:|data:image|blob:)/.test(x?.immagine || '')).slice(0, 4), tx = d.fogli ? lista(d.fogli).filter(Boolean) : d.testo?.testo ? [d.testo] : d.scena?.testo ? [d.scena] : [];
       tv.classList.toggle('buio', !!d.buio);
       tv.classList.toggle('solo-orologi', !im.length && !tx.length && or.length > 0);
       tv.classList.toggle('doppio', !!(im.length && tx.length));
@@ -618,8 +641,8 @@ const SchermoTavolo = (() => {
           if (!g) { g = document.createElement('div'); g.id = 'tv-imgs'; z.prepend(g); }
           g.dataset.n = im.length;
           g.replaceChildren(...im.map((x) => {
-            const gia = vecchie.findIndex((v) => v._src === x.immagine), f = gia >= 0 ? vecchie.splice(gia, 1)[0] : document.createElement('figure');
-            if (!f._src) { f._src = x.immagine; f.className = 'tv-img'; f.innerHTML = '<div></div><figcaption></figcaption>'; const i = new Image(); i.onerror = () => { f.firstChild.innerHTML = '<div class="tv-attesa">L\'immagine non si apre.</div>'; }; i.src = x.immagine; f.firstChild.append(i); }
+            const gia = vecchie.findIndex((v) => v._src === (x.immagine || x.ricetta)), f = gia >= 0 ? vecchie.splice(gia, 1)[0] : document.createElement('figure');
+            if (!f._src) { f._src = x.immagine || x.ricetta; f.className = 'tv-img'; f.innerHTML = '<div></div><figcaption></figcaption>'; const i = new Image(); i.onerror = () => { f.firstChild.innerHTML = '<div class="tv-attesa">L\'immagine non si apre.</div>'; }; f.firstChild.append(i); if (x.immagine) i.src = x.immagine; else ridisegnaDoc(x.ricetta).then((u) => { i.src = u; }).catch(() => i.onerror()); }
             f.lastChild.textContent = x.titolo || ''; const i = f.querySelector('img'); if (i) i.alt = x.titolo || '';
             return f;
           }));
@@ -640,6 +663,12 @@ const SchermoTavolo = (() => {
 
     if (PARAM === 'qui') {
       const bc = new BroadcastChannel(CANALE); let visto = false, ultimo = -1;
+      if (ANTEPRIMA) {
+        $('tv-pieno').remove();
+        bc.onmessage = (e) => { if (e.data && typeof e.data === 'object') { const q = e.data.quando ?? -1; if (q < ultimo) return; ultimo = q; mostraDati(e.data); } };
+        bc.postMessage('ciao-anteprima');
+        return;
+      }
       window.addEventListener('message', (e) => {
         if (e.origin !== location.origin || e.source !== window.opener) return;
         if (e.data === 'pgs-esci') document.exitFullscreen?.().catch(() => {});
@@ -699,5 +728,5 @@ const SchermoTavolo = (() => {
 
   const azioni = { mostraDoc, mostraNegozio, scegliScheda, campoScheda, mostraScheda, togliScheda, piuSiNo, turniSiNo, tempoSiNo, durateSiNo, vistoSiNo, vistiTutti, mostra, oscura, togli, togliImmagine, togliTesto, nomeSiNo, daFileScelto, testo, cambia, aggiungiOrologio, sulTavolo, eliminaSubito };
 
-  return { ...azioni, mostraImmagine, avviso, telecomando, inMostra, usaTesto, daWiki, apri, testo, soloAdAlcuni, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, secondo, intero, chiudiFinestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
+  return { ...azioni, mostraBozza, miniaturaPronta, avviso, telecomando, inMostra, usaTesto, daWiki, apri, testo, soloAdAlcuni, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, secondo, intero, chiudiFinestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
 })();

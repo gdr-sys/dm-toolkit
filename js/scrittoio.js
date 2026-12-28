@@ -140,10 +140,15 @@ const Scrittoio = (() => {
     try { m.canvas = await S.inCanvas(m.svgCompleto, m.W, m.H, 2); } catch (e) { m.canvas = null; }
     return m;
   };
-  const _dati = (canvas) => { if (!canvas) throw new Error('disegno non riuscito'); return _ridotta(1600, 'image/webp', 0.9, null, canvas); };
-  const rendi = async (voce, op) => _dati((await _genera(voce, op)).canvas);
+  const rendi = async (voce, op, larg) => { const c = (await _genera(voce, op)).canvas; if (!c) throw new Error('disegno non riuscito'); return _ridotta(larg || 1600, 'image/webp', 0.9, null, c); };
+  // Il necessario per ridisegnarlo altrove (js/schermo-tavolo.js). intera = false se c'e' un ritratto o uno
+  // stemma caricato, che e' un'immagine e nella ricetta non ci sta
+  const ricetta = (voce, op) => {
+    const f = (_camp()?.factions || []).find((x) => x.id === op.sigillo), propria = voce !== 'stemma' && f && !f.stemma && f.immagine;
+    return { intera: !propria && !(voce === 'taglia' && _scheda(op.ritrattoDa)?.immagine), testo: JSON.stringify({ voce, op, stemma: voce === 'stemma' ? null : _stemmaDi(op.sigillo), nome: f ? _nome(f) : '' }) };
+  };
   // Quello che si sta scrivendo adesso, anche senza salvarlo
-  const sulloSchermo = () => { if (!_risultato?.canvas) return; SchermoTavolo.mostraImmagine(_dati(_risultato.canvas), _risultato.nome || 'Documento'); SchermoTavolo.avviso(_risultato.nome || 'Documento'); };
+  const sulloSchermo = () => { if (!_risultato) return; SchermoTavolo.mostraBozza(_voce, JSON.parse(JSON.stringify(_opera())), _risultato.nome || 'Documento'); SchermoTavolo.avviso(_risultato.nome || 'Documento'); };
   const disegna = () => {
     const turno = ++_turno;
     clearTimeout(_timer);
@@ -585,7 +590,7 @@ const Scrittoio = (() => {
   };
   document.addEventListener('DOMContentLoaded', () => setTimeout(() => { _aggancia(); if ($('page-scrittoio')?.classList.contains('active')) apri(); }, 220));
 
-  return { rendi, sulloSchermo, apri, nuovo, precedente, scegli, azione, copia, scaricaPng, scaricaSvg, _campo, _confermaStemma, _confermaDocumento,
+  return { rendi, ricetta, sulloSchermo, apri, nuovo, precedente, scegli, azione, copia, scaricaPng, scaricaSvg, _campo, _confermaStemma, _confermaDocumento,
     foglioBianco, riapri, _confermaRiapri, smettiModifica, riscriviBlasone, mostra, _daScheda,
     // Per js/scrittoio-scadenze.js: che documento e' aperto e quale e' stato salvato per ultimo
     stato: () => ({ voce: _voce, opera: _opera(), salvato: _modifica }) };

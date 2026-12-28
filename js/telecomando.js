@@ -13,7 +13,7 @@
   let app = '', ultimo = 0, collegato = false, scheda = 'mostra', attesa = null;
 
   $('tc').innerHTML = '<div id="tc-stacco" class="st-esito" role="status">Apri la tua campagna in Pocket GM Screen, nello stesso browser: il telecomando si collega da solo.</div>' +
-    '<div id="tc-tutto" hidden><h1 id="tc-nome"></h1><div id="tc-vedono"></div><p id="tc-esito" class="st-esito" role="status" hidden></p>' +
+    '<div id="tc-tutto" hidden><h1 id="tc-nome"></h1><div class="st-anteprima"><iframe title="Anteprima di quello che vedono i giocatori" tabindex="-1" src="tavolo/anteprima/"></iframe></div><div id="tc-vedono"></div><p id="tc-esito" class="st-esito" role="status" hidden></p>' +
     '<div class="st-schede"><span role="tablist">' + [['mostra', 'Immagini'], ['wiki', 'Wiki'], ['doc', 'Documenti e negozi'], ['testo', 'Testo'], ['orologi', 'Orologi'], ['altro', 'Turni e tempo']].map(([k, t]) => '<button type="button" role="tab" class="btn" data-scheda="' + k + '">' + t + '</button>').join('') + '</span></div>' +
     '<div data-parte="mostra"><div class="st-strumenti"><input id="tc-cerca" class="form-input" autocomplete="off" placeholder="Cerca un\'immagine" aria-label="Cerca un\'immagine"><label class="btn btn-secondary" style="cursor:pointer;">Dal dispositivo<input id="tc-file" type="file" accept="image/*" hidden></label></div>' +
     '<label class="st-check"><input type="checkbox" id="tc-connome"> Scrivi anche il nome sotto l\'immagine</label><label class="st-check"><input type="checkbox" id="tc-piu"> Più immagini insieme, fino a 4</label><div id="tc-elenco"></div><p id="tc-niente" hidden>Nessuna immagine con questo nome.</p></div>' +
@@ -58,10 +58,11 @@
   };
   window.SchermoTavolo = new Proxy({}, { get: (_, k) => qui[k] || ((...a) => fai(k, ...a)) });
 
-  let docHTML = '', orologiHTML = '', testi = [];
+  let orologiHTML = '', testi = [];
   bc.onmessage = (e) => {
     const m = e.data;
     if (m?.via || m?.vuoto) { if (m.da === app) { clearTimeout(attesa); stacco(); } return; }
+    if (m?.mini) { if (m.da === app) $('tc-doc').querySelectorAll('[data-mini]').forEach((e) => { if (e.dataset.mini === m.mini) e.src = m.img; }); return; }
     if (!m || !m.vedono) return;
     // Due schede dell'app aperte: si segue quella usata per ultima
     if (m.da !== app) { if (m.quando < ultimo) return; app = m.da; if (m.elenco === undefined) bc.postMessage('ciao'); }
@@ -82,8 +83,14 @@
     $('tc-elenco').querySelectorAll('.st-voce').forEach((b) => b.classList.toggle('ora', m.ora.includes(b.dataset.voce)));
     $('tc-connome').checked = m.conNome; $('tc-piu').checked = m.piu;
     if ($('tc-altro').innerHTML !== m.altro) $('tc-altro').innerHTML = m.altro;
-    if (m.doc !== docHTML) { docHTML = m.doc; $('tc-doc').innerHTML = m.doc; }
-    if (m.wiki !== undefined) $('tc-wiki').innerHTML = m.wiki;
+    if (m.doc !== undefined) $('tc-doc').innerHTML = m.doc;
+    if (m.wiki !== undefined) {
+      const v = $('tc-wiki').querySelector('.st-cercawiki'), q = v?.value || '', fuoco = v && document.activeElement === v;
+      $('tc-wiki').innerHTML = m.wiki;
+      const n = $('tc-wiki').querySelector('.st-cercawiki'); if (n && q) { n.value = q; n.dispatchEvent(new Event('input')); } if (n && fuoco) n.focus();
+    }
+    // Le miniature delle schede sono le stesse immagini gia' arrivate con l'elenco
+    if (m.wiki !== undefined || m.elenco !== undefined) $('tc-wiki').querySelectorAll('[data-da]').forEach((e) => { const i = [...$('tc-elenco').querySelectorAll('.st-voce')].find((b) => b.dataset.voce === e.dataset.da)?.querySelector('img'); if (i) e.src = i.src; });
     if (m.testi) { testi = m.testi; $('tc-testi').innerHTML = m.testiHTML; }
   };
 
