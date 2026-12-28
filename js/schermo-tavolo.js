@@ -35,7 +35,7 @@ const SchermoTavolo = (() => {
   const indirizzo = (s) => new URL('tavolo/?s=' + s, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
   const CANALE = 'pgs-tavolo';
   // Da alzare quando cambia quello che lo schermo sa mostrare: una finestra rimasta aperta si ricarica da sola
-  const VERSIONE = 98;
+  const VERSIONE = 99;
   // Con l'app aperta in due schede comanda quella usata per ultima: lo schermo e il telecomando ignorano l'altra
   const SCHEDA = Math.random().toString(36).slice(2);
   let _toccata = 0;
@@ -512,7 +512,7 @@ const SchermoTavolo = (() => {
       @media (orientation:portrait) { #tv.doppio #tv-scena { grid-template:minmax(0,3fr) minmax(0,2fr) / minmax(0,1fr); } #tv.doppio .tv-foglio { padding:2vh 6vw; } #tv-imgs[data-n="2"] { grid-template:repeat(2,minmax(0,1fr)) / minmax(0,1fr); } #tv-imgs[data-n="3"] { grid-template:repeat(3,minmax(0,1fr)) / minmax(0,1fr); } #tv.doppio #tv-imgs[data-n="2"] { grid-template:minmax(0,1fr) / repeat(2,minmax(0,1fr)); } #tv.doppio #tv-imgs[data-n="3"] { grid-template:minmax(0,1fr) / repeat(3,minmax(0,1fr)); } }
       #tv-scena img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; animation:tv-su .5s ease; }
       .tv-foglio { max-width:min(900px,88vw); max-height:100%; overflow-y:auto; padding:4vh 0; text-align:center; animation:tv-su .5s ease; }
-      .tv-foglio h1 { font-family:var(--font-display, serif); font-size:1.6em; line-height:1.15; margin:0 0 .5em; }
+      .tv-foglio h1 { font-family:var(--font-display, serif); font-size:1.6em; line-height:1.15; margin:0 0 .5em; color:inherit; }
       .tv-foglio p { font-size:1em; line-height:1.5; white-space:pre-wrap; margin:0; }
       .tv-attesa { text-align:center; padding:24px; color:#c9bcae; font-size:clamp(1rem,2vw,1.4rem); line-height:1.5; }
       .tv-codice { display:block; margin:.25em 0 .3em; color:#fff; font-size:clamp(3rem,13vw,8rem); line-height:1.1; letter-spacing:.12em; padding-left:.12em; }
