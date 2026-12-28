@@ -14,7 +14,7 @@
       "$code": {
         "proprietario": {
           ".read": "auth != null",
-          ".write": "auth != null && !data.exists() && newData.val() === auth.uid && (now < 1796083200000 || !root.child('campagne').child($code).child('data').exists() || root.child('campagne').child($code).child('data').child('ownerId').val() === auth.uid || root.child('campagne').child($code).child('data').child('updatedBy').val() === auth.uid)"
+          ".write": "auth != null && ((data.val() === auth.uid && !newData.exists()) || (!data.exists() && newData.val() === auth.uid && (now < 1796083200000 || !root.child('campagne').child($code).child('data').exists() || root.child('campagne').child($code).child('data').child('ownerId').val() === auth.uid || root.child('campagne').child($code).child('data').child('updatedBy').val() === auth.uid)))"
         },
 
         "membri": {

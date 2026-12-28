@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy di Pocket GM Screen</title>
+<title>Privacy e cookie · Pocket GM Screen</title>
 <meta name="description" content="Quali dati usa Pocket GM Screen, dove finiscono e come cancellarli.">
 <meta name="theme-color" content="#0c1f28">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -12,13 +12,15 @@
 <link rel="stylesheet" href="../assets/fonts/app.css">
 <link rel="stylesheet" href="sito.css">
 <style>
-  .informativa { max-width: 46rem; display: grid; gap: 28px; padding-bottom: 72px; }
-  .informativa h2 { margin: 0 0 8px; font-size: clamp(1.4rem, 3vw, 1.8rem); }
-  .informativa p, .informativa li { margin: 0; line-height: 1.6; }
-  .informativa ul { margin: 8px 0 0; padding-left: 1.2em; display: grid; gap: 8px; }
-  .informativa table { width: 100%; border-collapse: collapse; font-size: .95rem; }
-  .informativa th, .informativa td { text-align: left; vertical-align: top; padding: 10px 8px; border-bottom: 1px solid currentColor; border-color: rgba(127,127,127,.3); }
-  .tab-scorre { overflow-x: auto; }
+  .informativa { max-width: 44rem; display: grid; gap: 32px; padding-bottom: 72px; }
+  .informativa h2 { margin: 0 0 10px; font-size: clamp(1.4rem, 3vw, 1.8rem); }
+  .informativa h3 { margin: 0 0 4px; font: 700 1.05rem/1.4 var(--font-testo, inherit); }
+  .informativa p, .informativa li { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+  .informativa ul { list-style: disc; margin: 0; padding-left: 1.2em; display: grid; gap: 8px; }
+  .informativa .voci { display: grid; gap: 10px; }
+  .informativa .voce { padding: 16px; border-radius: 16px; background: color-mix(in oklch, currentColor 7%, transparent); }
+  .informativa .dove { margin-top: 6px; }
+  .informativa .dopo { margin-top: 12px; }
 </style>
 </head>
 <body class="pagina">
@@ -36,70 +38,85 @@
 </header>
 <main id="contenuto">
 <div class="wrap testa-pagina">
-  <h1>Privacy</h1>
-  <p class="lead">Quali dati usa Pocket GM Screen, dove finiscono e come cancellarli. Ultimo aggiornamento: 13 novembre 2026 (nuovo indirizzo su Cloudflare).</p>
+  <h1>Privacy e cookie</h1>
+  <p class="lead">Quali dati usa Pocket GM Screen, dove finiscono e come cancellarli. Ultimo aggiornamento: 28 dicembre 2026.</p>
 </div>
 <section><div class="wrap informativa">
 
   <div>
     <h2>In breve</h2>
     <ul>
-      <li>Senza account, le campagne restano solo nel tuo browser: non arrivano a nessun server.</li>
-      <li>Non ci sono pubblicità né cookie di tracciamento. Le visite si contano in forma anonima, senza cookie e senza sapere chi sei. I caratteri sono nel sito stesso, non vengono chiesti a Google.</li>
-      <li>Se accedi, se colleghi Google Drive o se mandi una segnalazione, alcuni dati passano ai servizi elencati qui sotto, solo per far funzionare quella cosa.</li>
+      <li>Le campagne restano nel tuo browser, a meno che tu non acceda o colleghi Google Drive.</li>
+      <li>Niente pubblicità, niente cookie di tracciamento, nessun dato venduto.</li>
+      <li>Puoi eliminare l’account e i dati online da sola o da solo, dall’app.</li>
     </ul>
   </div>
 
   <div>
-    <h2>Chi è la titolare</h2>
-    <p>Pocket GM Screen è un progetto personale e gratuito di Noemi Marcolini, che decide come vengono usati i dati descritti qui. Per domande o richieste sui tuoi dati scrivi dalla pagina del progetto su GitHub: <a href="https://github.com/gdr-sys/dm-toolkit/issues" rel="noopener">github.com/gdr-sys/dm-toolkit/issues</a>.</p>
+    <h2>Chi tratta i dati</h2>
+    <p>Pocket GM Screen è un progetto personale e gratuito di Noemi Marcolini, titolare del trattamento. Per qualsiasi domanda o richiesta sui tuoi dati scrivi a <a href="mailto:noemi.marcolini@gmail.com">noemi.marcolini@gmail.com</a>.</p>
   </div>
 
   <div>
     <h2>Quali dati e dove finiscono</h2>
-    <div class="tab-scorre"><table>
-      <thead><tr><th>Quando</th><th>Quali dati</th><th>Dove</th></tr></thead>
-      <tbody>
-        <tr><td>Apri il sito o l'app</td><td>L'indirizzo IP e il tipo di browser, solo per consegnare le pagine; statistiche anonime delle visite (pagine viste, paese, tipo di dispositivo), senza cookie</td><td>Cloudflare, che ospita il sito (Cloudflare Pages e Web Analytics)</td></tr>
-        <tr><td>Usi l'app senza account</td><td>Campagne e impostazioni</td><td>Solo nella memoria del tuo browser, su questo dispositivo</td></tr>
-        <tr><td>Accedi con Google, con email o in modo anonimo</td><td>Identificativo dell'account; con Google o email anche nome, email e foto del profilo</td><td>Firebase Authentication (Google)</td></tr>
-        <tr><td>Con l'accesso fatto</td><td>Le campagne, per sincronizzarle tra i tuoi dispositivi e con i co-master; il nome che mostri ai co-master. Con Drive collegato, su Firebase resta solo un riferimento al file</td><td>Firebase Realtime Database (Google), server in Belgio</td></tr>
-        <tr><td>Colleghi Google Drive</td><td>Le campagne e le immagini, in file creati dall'app. L'app vede solo i file che ha creato lei</td><td>Il tuo Google Drive</td></tr>
-        <tr><td>Condividi la vista giocatori</td><td>Solo le parti che scegli di mostrare, senza segreti</td><td>Firebase Realtime Database, leggibile da chi ha il link</td></tr>
-        <tr><td>Mandi una segnalazione o un'idea</td><td>Quello che scrivi e alcune informazioni tecniche (browser, schermo, pagina aperta)</td><td>Web3Forms, che le inoltra per email alla titolare</td></tr>
-        <tr><td>Ti iscrivi alla newsletter</td><td>Il tuo indirizzo email</td><td>Brevo</td></tr>
-        <tr><td>Ascolti la musica dell'app</td><td>Le richieste dei video al momento in cui premi play</td><td>YouTube, in modalità privacy avanzata (youtube-nocookie.com)</td></tr>
-      </tbody>
-    </table></div>
+    <div class="voci">
+      <div class="voce"><h3>Apri il sito o l’app</h3><p>Indirizzo IP e tipo di browser, il minimo per mandarti le pagine. Statistiche delle visite (pagine viste, paese, tipo di dispositivo), senza cookie e senza sapere chi sei.</p><p class="dove"><strong>Dove:</strong> <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare</a>, che ospita il sito e conta le visite; <a href="https://policies.google.com/privacy?hl=it" target="_blank" rel="noopener">Google</a>, da cui si scaricano le librerie per l’accesso; <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub</a>, a cui l’app chiede se c’è una versione nuova.</p></div>
+      <div class="voce"><h3>Usi l’app senza account</h3><p>Le campagne, le immagini e le preferenze.</p><p class="dove"><strong>Dove:</strong> Solo nella memoria del tuo browser, su questo dispositivo.</p></div>
+      <div class="voce"><h3>Accedi con Google, con email o in modo anonimo</h3><p>Codice dell’account; con email anche l’indirizzo, con Google anche nome e foto. Si salvano le campagne, per ritrovarle ovunque e condividerle con i co-master, e il nome che i co-master vedono.</p><p class="dove"><strong>Dove:</strong> <a href="https://firebase.google.com/support/privacy?hl=it" target="_blank" rel="noopener">Firebase</a> di Google: le campagne stanno in Belgio, l’accesso passa anche da server negli Stati Uniti. Se colleghi Drive, qui resta solo il riferimento al file.</p></div>
+      <div class="voce"><h3>Colleghi Google Drive</h3><p>Le campagne e le immagini, in file creati dall’app. L’app vede solo i file che ha creato lei.</p><p class="dove"><strong>Dove:</strong> Il tuo <a href="https://policies.google.com/privacy?hl=it" target="_blank" rel="noopener">Google Drive</a>.</p></div>
+      <div class="voce"><h3>Condividi con i giocatori</h3><p>Solo quello che scegli: la vista giocatori, lo schermo del tavolo, i messaggi, i negozi e la borsa del gruppo. Dalle schede di Pocket Hero arrivano nome e dati dei personaggi.</p><p class="dove"><strong>Dove:</strong> <a href="https://firebase.google.com/support/privacy?hl=it" target="_blank" rel="noopener">Firebase</a> di Google, in Belgio. Lo vede chi ha il link o il codice della campagna.</p></div>
+      <div class="voce"><h3>Mandi una segnalazione o un’idea</h3><p>Quello che scrivi e alcune informazioni tecniche (browser, schermo, pagina aperta).</p><p class="dove"><strong>Dove:</strong> <a href="https://web3forms.com/privacy" target="_blank" rel="noopener">Web3Forms</a>, che me lo inoltra per email.</p></div>
+      <div class="voce"><h3>Ti iscrivi alla newsletter</h3><p>Il tuo indirizzo email.</p><p class="dove"><strong>Dove:</strong> <a href="https://www.brevo.com/it/legal/privacypolicy/" target="_blank" rel="noopener">Brevo</a>.</p></div>
+      <div class="voce"><h3>Premi play sulla musica o apri il generatore di bottino</h3><p>Indirizzo IP e tipo di browser. YouTube può usare i suoi cookie quando fai partire un video.</p><p class="dove"><strong>Dove:</strong> <a href="https://policies.google.com/privacy?hl=it" target="_blank" rel="noopener">Google</a> (YouTube, in modalità privacy avanzata) e <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener">Vercel</a>, che ospita il generatore.</p></div>
+    </div>
   </div>
 
   <div>
-    <h2>Perché</h2>
-    <p>I dati servono solo a far funzionare quello che hai chiesto: salvare e sincronizzare le campagne, farti collaborare con altri master, rispondere alle segnalazioni. La newsletter parte solo se ti iscrivi tu, e puoi disiscriverti da ogni email. Nessun dato viene venduto o usato per pubblicità.</p>
-  </div>
-
-  <div>
-    <h2>Servizi esterni</h2>
-    <p>Cloudflare, Google (Firebase e Drive), Web3Forms, Brevo e YouTube trattano i dati secondo le proprie regole sulla privacy. Alcuni hanno sede o server fuori dall'Unione Europea, dove il trasferimento avviene con le garanzie previste dal GDPR.</p>
+    <h2>Perché li uso</h2>
+    <ul>
+      <li>Per darti quello che chiedi: aprire l’app, salvare, ritrovare i dati su un altro dispositivo, condividerli (esecuzione del servizio, art. 6.1.b del GDPR).</li>
+      <li>Per la newsletter, solo se ti iscrivi (consenso, art. 6.1.a). Puoi ripensarci quando vuoi.</li>
+      <li>Per capire quante persone usano il sito e rispondere alle segnalazioni (legittimo interesse, art. 6.1.f).</li>
+      <li>Per tenere sicuro il sito e fermare gli abusi (legittimo interesse, art. 6.1.f).</li>
+    </ul>
+    <p class="dopo">Dare i dati è facoltativo: senza account l’app funziona lo stesso, ma non sincronizza. Non ci sono profilazione né decisioni automatiche.</p>
   </div>
 
   <div>
     <h2>Quanto restano</h2>
     <ul>
-      <li>Nel browser: finché non elimini la campagna o i dati del sito. Attenzione: se cancelli i dati di navigazione, le campagne salvate solo nel browser si perdono. Collega Drive o esporta un file per averne una copia.</li>
-      <li>Su Firebase e su Drive: finché non elimini la campagna dall'app.</li>
-      <li>Segnalazioni e newsletter: finché servono a rispondere o finché resti iscritto.</li>
+      <li>Nel browser: finché non li elimini tu o non cancelli i dati del sito. In quel caso si perdono, se non hai un account o una copia.</li>
+      <li>Online: finché non li elimini o non elimini l’account. Di una campagna eliminata resta solo un segno senza contenuto, che serve a toglierla dagli altri tuoi dispositivi.</li>
+      <li>Segnalazioni: finché servono a risponderti. Newsletter: finché resti nella lista.</li>
+      <li>Copie di sicurezza e registri tecnici dei servizi esterni: per i tempi stabiliti da ciascuno.</li>
+    </ul>
+  </div>
+
+  <div id="elimina">
+    <h2>Come elimini account e dati</h2>
+    <ul>
+      <li>In Impostazioni, «I tuoi dati», premi «Elimina account»: si cancellano l’account e le campagne salvate online.</li>
+      <li>I file su Google Drive sono tuoi e restano lì: li elimini da Drive.</li>
+      <li>Una campagna condivisa con altri master resta a loro; tu ne esci.</li>
+      <li>Dalla newsletter ti togli con il link in fondo a ogni email.</li>
+      <li>Se non riesci, scrivi a <a href="mailto:noemi.marcolini@gmail.com">noemi.marcolini@gmail.com</a>: lo faccio io.</li>
     </ul>
   </div>
 
   <div>
     <h2>I tuoi diritti</h2>
-    <p>Puoi chiedere di vedere, correggere o cancellare i tuoi dati, e opporti al loro uso. Le campagne le cancelli tu dall'app; per l'account o per altre richieste scrivi alla titolare dal link sopra. Se pensi che i tuoi dati siano usati male, puoi rivolgerti al Garante per la protezione dei dati personali (<a href="https://www.garanteprivacy.it" rel="noopener">garanteprivacy.it</a>).</p>
+    <p>Puoi chiedere di vedere, correggere, cancellare o ricevere in un file i tuoi dati, di limitarne l’uso o di opporti. Rispondo entro un mese. Se pensi che siano usati male puoi rivolgerti al Garante per la protezione dei dati personali, <a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">garanteprivacy.it</a>.</p>
+    <p class="dopo">Per creare un account servono almeno 14 anni; sotto i 14 deve farlo un genitore.</p>
   </div>
 
   <div>
+    <h2>Servizi esterni</h2>
+    <p>L’app si appoggia a <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare</a>, <a href="https://firebase.google.com/support/privacy?hl=it" target="_blank" rel="noopener">Firebase</a>, <a href="https://web3forms.com/privacy" target="_blank" rel="noopener">Web3Forms</a>, <a href="https://www.brevo.com/it/legal/privacypolicy/" target="_blank" rel="noopener">Brevo</a>, <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener">Vercel</a> e <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub</a>. Alcuni trattano dati anche fuori dall’Unione Europea: le garanzie che usano per il trasferimento sono nelle loro informative, a questi link.</p>
+  </div>
+
+  <div id="cookie">
     <h2>Cookie</h2>
-    <p>Pocket GM Screen non usa cookie di tracciamento. Le statistiche delle visite di Cloudflare non usano cookie né identificano chi visita. La memoria del browser serve solo a far funzionare l'app (campagne, impostazioni, l'accesso). Per questo non trovi un banner dei cookie.</p>
+    <p>Pocket GM Screen non usa cookie di tracciamento né pubblicitari. La memoria del browser serve solo a far funzionare l’app: l’accesso, i salvataggi e le preferenze. Sono strumenti tecnici, che non richiedono il consenso: per questo non trovi un banner. Le statistiche delle visite non usano cookie.</p>
   </div>
 
 </div></section>
