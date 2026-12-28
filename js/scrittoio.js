@@ -122,6 +122,28 @@ const Scrittoio = (() => {
 
   /* ── Disegno ── */
   const _occupato = (si) => { const a = $('sc-attesa'); if (a) a.hidden = !si; };
+  // Dalle scelte all'immagine: per l'anteprima e per lo Schermo del tavolo
+  const _genera = async (voce, op, ferma = () => false) => {
+    const fazione = (_camp()?.factions || []).find((f) => f.id === op.sigillo);
+    const propria = voce !== 'stemma' && fazione && !fazione.stemma && fazione.immagine ? await _datiImmagine(fazione.immagine, true) : null;
+    if (voce !== 'stemma' && fazione && !fazione.stemma && fazione.immagine && !propria) Toast.show('L’immagine di ' + _nome(fazione) + ' non si è potuta leggere: uso uno stemma inventato.', 'warning', 5000);
+    // Taglia presa da una scheda: il ritratto del PNG o PG al posto della figura incappucciata
+    const scheda = voce === 'taglia' ? _scheda(op.ritrattoDa) : null;
+    const ritratto = scheda && scheda.immagine ? await _datiImmagine(scheda.immagine) : null;
+    if (scheda && scheda.immagine && !ritratto) Toast.show('Il ritratto di ' + _nome(scheda) + ' non si è potuto usare: ' + (_ultimoMotivo || 'immagine non leggibile') + '. Per ora c’è la figura incappucciata.', 'warning', 7000);
+    const m = voce === 'stemma' ? Araldica.genera({ ...op, nome: op.nome || '' })
+      : Documenti.genera({ ...op, tipo: voce, stemma: _stemmaDi(op.sigillo), stemmaImg: propria, iniziale: propria ? _nome(fazione).charAt(0) : '', ritrattoImg: ritratto });
+    const S = Cartografo.strumenti;
+    const css = (await S.fontDa(FONT_BASE)) + (await S.fontDa(FONT_DOC));
+    if (ferma()) return m;
+    m.svgCompleto = voce === 'stemma' || m.svg.includes('<defs>') ? S.conFont(m.svg, css) : m.svg;
+    try { m.canvas = await S.inCanvas(m.svgCompleto, m.W, m.H, 2); } catch (e) { m.canvas = null; }
+    return m;
+  };
+  const _dati = (canvas) => { if (!canvas) throw new Error('disegno non riuscito'); return _ridotta(1600, 'image/webp', 0.9, null, canvas); };
+  const rendi = async (voce, op) => _dati((await _genera(voce, op)).canvas);
+  // Quello che si sta scrivendo adesso, anche senza salvarlo
+  const sulloSchermo = () => { if (!_risultato?.canvas) return; SchermoTavolo.mostraImmagine(_dati(_risultato.canvas), _risultato.nome || 'Documento'); SchermoTavolo.avviso(_risultato.nome || 'Documento'); };
   const disegna = () => {
     const turno = ++_turno;
     clearTimeout(_timer);
@@ -130,20 +152,7 @@ const Scrittoio = (() => {
       if (turno !== _turno) return;
       const voce = _voce, op = _opera();
       try {
-        const fazione = (_camp()?.factions || []).find((f) => f.id === op.sigillo);
-        const propria = voce !== 'stemma' && fazione && !fazione.stemma && fazione.immagine ? await _datiImmagine(fazione.immagine, true) : null;
-        if (voce !== 'stemma' && fazione && !fazione.stemma && fazione.immagine && !propria) Toast.show('L’immagine di ' + _nome(fazione) + ' non si è potuta leggere: uso uno stemma inventato.', 'warning', 5000);
-        // Taglia presa da una scheda: il ritratto del PNG o PG al posto della figura incappucciata
-        const scheda = voce === 'taglia' ? _scheda(op.ritrattoDa) : null;
-        const ritratto = scheda && scheda.immagine ? await _datiImmagine(scheda.immagine) : null;
-        if (scheda && scheda.immagine && !ritratto) Toast.show('Il ritratto di ' + _nome(scheda) + ' non si è potuto usare: ' + (_ultimoMotivo || 'immagine non leggibile') + '. Per ora c’è la figura incappucciata.', 'warning', 7000);
-        const m = voce === 'stemma' ? Araldica.genera({ ...op, nome: op.nome || '' })
-          : Documenti.genera({ ...op, tipo: voce, stemma: _stemmaDi(op.sigillo), stemmaImg: propria, iniziale: propria ? _nome(fazione).charAt(0) : '', ritrattoImg: ritratto });
-        const S = Cartografo.strumenti;
-        const css = (await S.fontDa(FONT_BASE)) + (await S.fontDa(FONT_DOC));
-        if (turno !== _turno) return;
-        m.svgCompleto = voce === 'stemma' || m.svg.includes('<defs>') ? S.conFont(m.svg, css) : m.svg;
-        try { m.canvas = await S.inCanvas(m.svgCompleto, m.W, m.H, 2); } catch (e) { m.canvas = null; }
+        const m = await _genera(voce, op, () => turno !== _turno);
         if (turno !== _turno) return;
         m.voce = voce;
         _risultato = m;
@@ -338,8 +347,8 @@ const Scrittoio = (() => {
   };
 
   // Un'immagine ridotta, per non appesantire la campagna
-  const _ridotta = (largMax, tipo = 'image/png', qualita, fondo) => {
-    const c = _risultato.canvas, f = Math.min(1, largMax / c.width), t = document.createElement('canvas');
+  const _ridotta = (largMax, tipo = 'image/png', qualita, fondo, c = _risultato.canvas) => {
+    const f = Math.min(1, largMax / c.width), t = document.createElement('canvas');
     t.width = Math.round(c.width * f); t.height = Math.round(c.height * f);
     const g = t.getContext('2d');
     if (fondo) { g.fillStyle = fondo; g.fillRect(0, 0, t.width, t.height); }
@@ -555,6 +564,7 @@ const Scrittoio = (() => {
       '<div class="carto-corpo"><div class="card carto-pannello" id="sc-controlli"></div>' +
         '<div class="carto-anteprima"><div class="carto-azioni" style="justify-content:flex-end;">' +
             '<button type="button" class="btn btn-secondary btn-sm" id="sc-mostra" onclick="Scrittoio.mostra()" title="A schermo intero, per passarlo ai giocatori al tavolo">Mostra ai giocatori</button>' +
+            '<button type="button" class="btn btn-secondary btn-sm" onclick="Scrittoio.sulloSchermo()" title="Sullo Schermo del tavolo: TV, secondo monitor o telefoni">Sullo schermo</button>' +
             '<button type="button" class="btn btn-primary btn-sm" id="sc-azione" onclick="Scrittoio.azione()"></button>' +
             '<button type="button" class="btn btn-secondary btn-sm" id="sc-copia" onclick="Scrittoio.copia()">Copia il testo</button>' +
             '<button type="button" class="btn btn-secondary btn-sm" id="sc-png" onclick="Scrittoio.scaricaPng()">Scarica PNG</button>' +
@@ -575,7 +585,7 @@ const Scrittoio = (() => {
   };
   document.addEventListener('DOMContentLoaded', () => setTimeout(() => { _aggancia(); if ($('page-scrittoio')?.classList.contains('active')) apri(); }, 220));
 
-  return { apri, nuovo, precedente, scegli, azione, copia, scaricaPng, scaricaSvg, _campo, _confermaStemma, _confermaDocumento,
+  return { rendi, sulloSchermo, apri, nuovo, precedente, scegli, azione, copia, scaricaPng, scaricaSvg, _campo, _confermaStemma, _confermaDocumento,
     foglioBianco, riapri, _confermaRiapri, smettiModifica, riscriviBlasone, mostra, _daScheda,
     // Per js/scrittoio-scadenze.js: che documento e' aperto e quale e' stato salvato per ultimo
     stato: () => ({ voce: _voce, opera: _opera(), salvato: _modifica }) };

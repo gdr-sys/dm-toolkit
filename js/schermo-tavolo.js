@@ -19,7 +19,8 @@
    la campagna.
 
    Dati: camp.orologi = [{ id, nome, max, pieni, tavolo }],
-         camp.schermoTavolo = { id, attivo, scene, piu, testo, turni, visti, tempo, durate, buio }.
+         camp.schermoTavolo = { id, attivo, scene, piu, testo, scheda, negozio, turni, visti, tempo, durate, buio }.
+   Schede della Wiki, documenti dello Scrittoio e listini vengono da js/schermo-contenuti.js.
    Immagini (scene, fino a 4), testo, orologi, turni, data ed effetti si vedono insieme
    e si tolgono uno per uno. Dei turni si vedono i PG; gli altri solo se il master li mostra.
    Il telecomando (telecomando/, js/telecomando.js) e' una finestra a parte che manda
@@ -35,7 +36,7 @@ const SchermoTavolo = (() => {
   const indirizzo = (s) => new URL('tavolo/?s=' + s, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
   const CANALE = 'pgs-tavolo';
   // Da alzare quando cambia quello che lo schermo sa mostrare: una finestra rimasta aperta si ricarica da sola
-  const VERSIONE = 98;
+  const VERSIONE = 101;
   // Con l'app aperta in due schede comanda quella usata per ultima: lo schermo e il telecomando ignorano l'altra
   const SCHEDA = Math.random().toString(36).slice(2);
   let _toccata = 0;
@@ -61,7 +62,7 @@ const SchermoTavolo = (() => {
 
   // ── Stato della campagna ──
   const imp = () => {
-    const s = { id: '', attivo: false, scene: null, piu: false, testo: null, turni: false, visti: [], tempo: false, durate: false, buio: false, ...(camp()?.schermoTavolo || {}) };
+    const s = { id: '', attivo: false, scene: null, piu: false, testo: null, scheda: null, negozio: '', turni: false, visti: [], tempo: false, durate: false, buio: false, ...(camp()?.schermoTavolo || {}) };
     // Prima il testo stava al posto dell'immagine
     if (s.scena?.tipo === 'testo') { s.testo = { titolo: s.scena.titolo || '', testo: s.scena.testo || '' }; s.scena = null; }
     if (!Array.isArray(s.scene)) s.scene = s.scena ? [s.scena] : [];
@@ -80,12 +81,12 @@ const SchermoTavolo = (() => {
     ['luoghi', 'Luoghi', (c) => (c.locations || []).map((x) => [x.id, x.nome || x.name, x.immagine])],
     ['mappe', 'Mappe', (c) => (c.mappe || []).map((x) => [x.id, x.nome, x.immagine])],
     ['fazioni', 'Fazioni', (c) => (c.factions || []).map((x) => [x.id, x.nome || x.name, x.immagine])],
-    ['lore', 'Lore e documenti', (c) => (c.wiki?.lore || []).map((x) => [x.id, x.titolo, x.immagine])],
+    ['lore', 'Lore e documenti', (c) => (c.wiki?.lore || []).filter((x) => !x.scrittoio?.op).map((x) => [x.id, x.titolo, x.immagine || (String(x.contenuto || '').match(/<img[^>]+src="([^"]+)"/)?.[1] || '').replace(/&amp;/g, '&')])],
     ['homebrew', 'Oggetti e mostri', (c) => (c.homebrew || []).map((x) => [x.id, x.nome, x.immagine])],
   ];
   const voce = (g, id) => { const c = camp(), x = c && (GRUPPI.find((t) => t[0] === g)?.[2](c) || []).find((v) => v[0] === id); return x ? { nome: x[1] || '', immagine: x[2] || '' } : null; };
 
-  const immagineDi = (s) => !s ? '' : s.tipo === 'file' ? _file[s.id] || '' : voce(s.gruppo, s.id)?.immagine || '';
+  const immagineDi = (s) => !s ? '' : s.tipo === 'file' ? _file[s.id] || '' : s.tipo === 'doc' ? ContenutiTavolo.immagineDoc(s.id, () => _aggiorna()) : voce(s.gruppo, s.id)?.immagine || '';
 
   // Turni, data ed effetti si leggono dall'app al momento
   const _turni = () => {
@@ -101,10 +102,19 @@ const SchermoTavolo = (() => {
   const _effetti = () => { try { return Durate.rimasti(); } catch (e) { return []; } };
   const _vivo = () => { const s = imp(); return { turni: s.turni ? _turni().filter((x) => x.visibile).map((x) => ({ nome: x.nome, ora: x.ora })) : [], tempo: s.tempo ? _tempo() : null, durate: s.durate ? _effetti() : [] }; };
 
+  // I fogli scritti: testo libero, scheda della Wiki, listino, e i documenti che non hanno un'immagine da mandare
+  const _fogli = (link) => {
+    const s = imp();
+    return [
+      s.testo && { titolo: s.testo.titolo || '', testo: String(s.testo.testo || '').slice(0, 4000) },
+      ContenutiTavolo.foglioScheda(s.scheda), s.negozio && ContenutiTavolo.listino(s.negozio),
+      ...s.scene.map((x, i) => x.tipo === 'doc' && link[i] === '' && !ContenutiTavolo.inCorso(x.id) ? ContenutiTavolo.testoDoc(x.id) : null),
+    ].filter(Boolean).slice(0, 4);
+  };
   const _pacchetto = (link) => {
     const s = imp(), immagini = s.scene.map((x, i) => ({ immagine: link[i] || '', titolo: x.nome && x.tipo === 'voce' ? voce(x.gruppo, x.id)?.nome || '' : '' })).filter((x) => x.immagine);
     return {
-      nome: camp()?.name || '', buio: !!s.buio, aggiornatoAt: Date.now(), v: VERSIONE, quando: _quando(), immagini,
+      nome: camp()?.name || '', buio: !!s.buio, aggiornatoAt: Date.now(), v: VERSIONE, quando: _quando(), immagini, fogli: _fogli(link),
       // Per gli schermi aperti prima di questo aggiornamento, che conoscono una sola immagine
       scena: immagini[0] || null,
       testo: s.testo ? { titolo: s.testo.titolo || '', testo: String(s.testo.testo || '').slice(0, 4000) } : null,
@@ -127,13 +137,14 @@ const SchermoTavolo = (() => {
     if (!utente) { _esito('Schermo non aggiornato: serve l\'accesso (Accedi in alto a destra).'); return; }
     try {
       const link = await Promise.all(s.scene.map(async (x) => {
+        if (x.tipo === 'doc') { const gia = ContenutiTavolo.linkDoc(x.id); if (gia) return _piena(gia); }
         const im = immagineDi(x); if (!im) return '';
         const k = im.length + im.slice(-60), l = await (_link[k] || (_link[k] = Condividi.linkImmagine(im, 'schermo-tavolo')));
         if (!l) delete _link[k];
         return l || '';
       }));
       if (mio !== _giro) return;           // nel frattempo si e' scelta un'altra cosa
-      if (link.filter(Boolean).length < img.length && !s.buio) {
+      if (s.scene.some((x, i) => !link[i] && x.tipo !== 'doc' && immagineDi(x)) && !s.buio) {
         if (!_avvisatoDrive) { _avvisatoDrive = true; Toast.show('Alcune immagini sono solo sul tuo dispositivo: collega Google Drive per mandarle allo schermo lontano', 'warning', 6000); }
         _esito('Alcune immagini sono solo su questo dispositivo: collega Google Drive per mandarle allo schermo lontano.');
       } else _esito('');
@@ -163,6 +174,24 @@ const SchermoTavolo = (() => {
     if (s.piu && inMostra(gruppo, id)) { _salva({ scene: s.scene.filter((x) => !_stessa(x, gruppo, id)) }); return; }
     _metti({ tipo: 'voce', gruppo, id, nome: _conNome }, { recenti: [gruppo + '|' + id, ...(s.recenti || []).filter((x) => x !== gruppo + '|' + id)].slice(0, 6) });
   };
+  const mostraDoc = (id) => {
+    const s = imp(), su = s.scene.some((x) => x.tipo === 'doc' && x.id === id);
+    if (su) _salva({ scene: s.scene.filter((x) => !(x.tipo === 'doc' && x.id === id)) }); else _metti({ tipo: 'doc', id });
+  };
+  const mostraNegozio = (id, resta) => _salva({ negozio: imp().negozio === id && !resta ? '' : id, buio: false });
+  const togliScheda = () => _salva({ scheda: null });
+  const scegliScheda = (g, id) => { ContenutiTavolo.scegli(g, id); ridisegna(); };
+  const campoScheda = (k, si) => ContenutiTavolo.spunta(k, si);
+  const mostraScheda = () => {
+    const x = ContenutiTavolo.scelta(); if (!x) return;
+    const v = ContenutiTavolo.scheda(x.g, x.id), scheda = x.campi.length || !(x.img && v?.immagine) ? { g: x.g, id: x.id, campi: x.campi } : null;
+    ContenutiTavolo.scegli();
+    if (x.img && voce(x.g, x.id)?.immagine && !inMostra(x.g, x.id)) { const s = imp(); if (s.piu && s.scene.length >= MAX) _pieno(); else { _metti({ tipo: 'voce', gruppo: x.g, id: x.id, nome: _conNome }, { scheda }); return; } }
+    _salva({ scheda, buio: false });
+  };
+  // Un'immagine gia' pronta (il documento che si sta scrivendo nello Scrittoio): resta in memoria come quelle dal dispositivo
+  const mostraImmagine = (img, nome) => { const id = 'f_' + Date.now(); if (!imp().piu) _file = {}; _file[id] = img; _metti({ tipo: 'file', id, titolo: nome || '' }); };
+  const avviso = (cosa) => Toast.show(collegato() ? 'Sullo schermo del tavolo: ' + cosa : 'Pronto: i giocatori lo vedono appena colleghi lo schermo', collegato() ? 'success' : 'info');
   const piuSiNo = (v) => _salva({ piu: !!v, ...(v ? {} : { scene: imp().scene.slice(-1) }) });
   // Per le scene pronte: tutte le immagini che si possono mostrare, e se c'e' uno schermo acceso
   const immagini = () => GRUPPI.flatMap(([g, gruppo, f]) => f(camp()).filter((x) => x[2]).map((x) => ({ g, gruppo, id: x[0], nome: x[1] || 'Senza nome', img: x[2] })));
@@ -193,7 +222,7 @@ const SchermoTavolo = (() => {
   const vistoSiNo = (id) => { const v = imp().visti || []; _salva({ visti: v.includes(id) ? v.filter((x) => x !== id) : [...v, id] }); };
   const vistiTutti = (si) => _salva({ visti: si ? _turni().map((x) => x.id) : [] });
   const togliTesto = () => _salva({ testo: null });
-  const togli = () => { App.saveActiveCampaign({ orologi: orologi().map((o) => ({ ...o, tavolo: false })) }); _salva({ scene: [], testo: null, turni: false, tempo: false, durate: false, buio: false }); };
+  const togli = () => { App.saveActiveCampaign({ orologi: orologi().map((o) => ({ ...o, tavolo: false })) }); _salva({ scene: [], testo: null, scheda: null, negozio: '', turni: false, tempo: false, durate: false, buio: false }); };
 
   let _conNome = false;
   const nomeSiNo = (v) => { _conNome = v; _salva({ scene: imp().scene.map((x) => ({ ...x, nome: v })) }); };
@@ -235,7 +264,13 @@ const SchermoTavolo = (() => {
 
   const blocco = (id, el) => { el.dataset.bloccoOrologi = 'ob-' + id; el.innerHTML = orologiHTML('ob-' + id); };
   // Nelle schede della Wiki, accanto a "Mostra ai giocatori"
-  const pulsante = (tipo, x) => { const g = GRUPPI.find((t) => t[0] === tipo) && voce(tipo, x.id); return g && g.immagine ? '<button type="button" class="btn btn-ghost btn-sm" onclick="SchermoTavolo.mostraDaScheda(\'' + tipo + '\',\'' + esc(x.id) + '\')">' + ico(SCHERMO, 13) + ' Sullo schermo</button>' : ''; };
+  const pulsante = (tipo, x) => '<button type="button" class="btn btn-ghost btn-sm" onclick="SchermoTavolo.daWiki(\'' + esc(tipo) + '\',\'' + esc(x.id) + '\')">' + ico(SCHERMO, 13) + ' Sullo schermo</button>';
+  // Un documento si mostra subito com'e'; per le altre schede si sceglie prima cosa si puo' leggere
+  const daWiki = (g, id) => {
+    const d = g === 'lore' && ContenutiTavolo.documento(id);
+    if (d) { if (!imp().scene.some((x) => x.tipo === 'doc' && x.id === id)) mostraDoc(id); avviso(d.nome); return; }
+    ContenutiTavolo.scegli(g, id); apri('wiki');
+  };
 
   // ── Finestra del master ──
   let _scheda = 'mostra', _cerca = '';
@@ -243,10 +278,14 @@ const SchermoTavolo = (() => {
   const visibili = () => {
     const s = imp(), l = [];
     s.scene.forEach((sc, i) => {
-      const v = sc.tipo === 'voce' ? voce(sc.gruppo, sc.id) : null, img = immagineDi(sc);
-      if (sc.tipo === 'file' || v?.immagine) l.push({ tipo: 'Immagine', nome: v ? v.nome || 'Senza nome' : 'Dal dispositivo', nota: v && sc.nome ? 'con il nome' : !img ? 'da scegliere di nuovo' : '', img, via: 'togliImmagine(' + i + ')' });
+      const doc = sc.tipo === 'doc' ? ContenutiTavolo.documento(sc.id) : null, v = sc.tipo === 'voce' ? voce(sc.gruppo, sc.id) : null, img = immagineDi(sc);
+      if (doc) { l.push({ tipo: 'Documento', nome: doc.nome, img, via: 'togliImmagine(' + i + ')' }); return; }
+      if (sc.tipo === 'file' || v?.immagine) l.push({ tipo: 'Immagine', nome: v ? v.nome || 'Senza nome' : sc.titolo || 'Dal dispositivo', nota: v && sc.nome ? 'con il nome' : !img ? 'da scegliere di nuovo' : '', img, via: 'togliImmagine(' + i + ')' });
     });
     if (s.testo) l.push({ tipo: 'Testo', nome: s.testo.titolo || String(s.testo.testo).slice(0, 60), via: 'togliTesto()' });
+    const sk = s.scheda && ContenutiTavolo.foglioScheda(s.scheda), ng = s.negozio && ContenutiTavolo.listino(s.negozio);
+    if (sk) l.push({ tipo: 'Scheda', nome: sk.titolo, nota: sk.campi.map((x) => x.et).join(', ') || 'solo il nome', via: 'togliScheda()' });
+    if (ng) l.push({ tipo: 'Listino', nome: ng.titolo, via: 'mostraNegozio(\'' + s.negozio + '\')' });
     orologi().filter((o) => o.tavolo).forEach((o) => l.push({ tipo: 'Orologio', nome: o.nome, nota: o.pieni + ' di ' + o.max, o, via: 'sulTavolo(\'' + o.id + '\')' }));
     const v = _vivo();
     if (s.turni) l.push({ tipo: 'Ordine dei turni', nome: v.turni.map((x) => x.nome).join(', ') || 'Nessuno scontro adesso', via: 'turniSiNo()' });
@@ -257,7 +296,7 @@ const SchermoTavolo = (() => {
   const vedonoHTML = () => {
     const s = imp(), l = visibili();
     return '<div class="st-ora"><div class="st-ora-testa"><strong>' + (s.buio ? 'Schermo oscurato' : 'I giocatori vedono') + '</strong><button type="button" class="btn ' + (s.buio ? 'st-attiva' : 'btn-secondary') + '" aria-pressed="' + !!s.buio + '" onclick="SchermoTavolo.oscura()">' + (s.buio ? 'Riaccendi' : 'Oscura') + '</button>' + (l.length > 1 ? '<button type="button" class="btn btn-ghost" onclick="SchermoTavolo.togli()">Togli tutto</button>' : '') + '</div>' +
-      (l.length ? (s.buio ? '<p>Quando lo riaccendi vedono:</p>' : '') + '<ul class="st-visti">' + l.map((x) => '<li><span class="st-mini">' + (x.img ? '<img src="' + _src(x.img) + '" alt="">' : x.o ? orologio(x.o) : ico(x.tipo === 'Testo' ? '<path d="M5 6h14M5 11h14M5 16h9"/>' : SCHERMO, 20)) + '</span><span class="st-cosa"><small>' + x.tipo + (x.nota ? ', ' + esc(x.nota) : '') + '</small><span>' + esc(x.nome) + '</span></span><button type="button" class="btn btn-ghost" onclick="SchermoTavolo.' + x.via + '" aria-label="Togli ' + esc(x.nome) + ' dallo schermo">Togli</button></li>').join('') + '</ul>'
+      (l.length ? (s.buio ? '<p>Quando lo riaccendi vedono:</p>' : '') + '<ul class="st-visti">' + l.map((x) => '<li><span class="st-mini">' + (x.img ? '<img src="' + _src(x.img) + '" alt="">' : x.o ? orologio(x.o) : ico(/Testo|Scheda|Listino|Documento/.test(x.tipo) ? '<path d="M5 6h14M5 11h14M5 16h9"/>' : SCHERMO, 20)) + '</span><span class="st-cosa"><small>' + x.tipo + (x.nota ? ', ' + esc(x.nota) : '') + '</small><span>' + esc(x.nome) + '</span></span><button type="button" class="btn btn-ghost" onclick="SchermoTavolo.' + x.via + '" aria-label="Togli ' + esc(x.nome) + ' dallo schermo">Togli</button></li>').join('') + '</ul>'
         : '<p>' + (s.buio ? 'Quando lo riaccendi vedono solo' : 'Solo') + ' il nome della campagna.</p>') + '</div>';
   };
   const _assicura = () => {
@@ -279,6 +318,8 @@ const SchermoTavolo = (() => {
     return h || '<p class="text-muted" style="padding:16px 0;">' + (q ? 'Nessuna immagine con questo nome.' : 'Le schede con un\'immagine (PNG, luoghi, mappe, documenti, oggetti) compaiono qui, pronte da mostrare.') + '</p>';
   };
 
+  const _docHTML = () => { const s = imp(); return ContenutiTavolo.docHTML({ doc: (id) => s.scene.some((x) => x.tipo === 'doc' && x.id === id), negozio: s.negozio }); };
+
   // ── Turni, data ed effetti ──
   const altroHTML = () => {
     const s = imp(), t = _turni(), q = _tempo(), e = _effetti();
@@ -295,7 +336,7 @@ const SchermoTavolo = (() => {
     const c = camp(), l = [], pulito = (h) => { const d = new DOMParser().parseFromString(String(h || ''), 'text/html'); d.querySelectorAll('.wiki-callout-secret').forEach((n) => n.remove()); return Testo.semplice(d.body.innerHTML).replace(/\[\[([^\]|]+)(\|[^\]]*)?\]\]/g, '$1').trim().slice(0, 4000); };
     const metti = (gruppo, nome, titolo, testo) => { if (testo) l.push({ gruppo, nome, titolo, testo }); };
     [...(c.sceneBeats || []), ...(c.sessioni_log || []).filter((s) => s.stato !== 'giocata').flatMap((s) => s.beats || [])].forEach((b) => (b.copione || []).filter((x) => x.t === 'leggi').forEach((x) => { const t = pulito(x.testo); metti('Da leggere nelle scene', (b.titolo || 'Scena') + ': ' + t.slice(0, 40), '', t); }));
-    Negozi.tutti().forEach(({ n }) => metti('Listini dei negozi', n.nome || 'Negozio', n.nome || '', (n.oggetti || []).map((o) => [o.nome, o.prezzo].filter(Boolean).join(', ')).filter(Boolean).join('\n')));
+    ContenutiTavolo.testi().forEach((x) => metti(x.gruppo, x.nome, x.titolo, x.testo));
     (c.wiki?.lore || []).forEach((x) => metti('Lore e documenti', x.titolo || 'Senza titolo', x.titolo || '', pulito(x.contenuto)));
     return l;
   };
@@ -304,15 +345,16 @@ const SchermoTavolo = (() => {
 
   // ── Telecomando: una finestra a parte per il master ──
   // Si accettano solo questi comandi; il resto (accesso, QR, finestre) resta qui.
-  const COMANDI = { mostra: 1, piuSiNo: 1, turniSiNo: 1, tempoSiNo: 1, durateSiNo: 1, vistoSiNo: 1, vistiTutti: 1, oscura: 1, togli: 1, togliImmagine: 1, togliTesto: 1, nomeSiNo: 1, daFileScelto: 1, testo: 1, cambia: 1, aggiungiOrologio: 1, sulTavolo: 1, eliminaSubito: 1 };
-  let _tc = null, _teleVivo = false, _elencoInviato = '', _testiInviati = '';
+  const COMANDI = { mostraDoc: 1, mostraNegozio: 1, scegliScheda: 1, campoScheda: 1, mostraScheda: 1, togliScheda: 1, mostra: 1, piuSiNo: 1, turniSiNo: 1, tempoSiNo: 1, durateSiNo: 1, vistoSiNo: 1, vistiTutti: 1, oscura: 1, togli: 1, togliImmagine: 1, togliTesto: 1, nomeSiNo: 1, daFileScelto: 1, testo: 1, cambia: 1, aggiungiOrologio: 1, sulTavolo: 1, eliminaSubito: 1 };
+  let _tc = null, _teleVivo = false, _elencoInviato = '', _testiInviati = '', _wikiInviata = '';
   const _inviaTele = (tutto) => {
     if (!_teleVivo || !_tc) return;
     if (!camp()) { _tc.postMessage({ vuoto: true, da: SCHEDA }); return; }
-    const s = imp(), d = document.documentElement.dataset, m = { da: SCHEDA, quando: _quando(), nome: camp().name || '', tema: { theme: d.theme, colore: d.colore, card: d.card }, vedono: vedonoHTML(), orologi: orologiHTML('tco'), conNome: _conNome, esito: _esitoT, altro: altroHTML(), piu: s.piu, ora: s.scene.filter((x) => x.tipo === 'voce').map((x) => x.gruppo + '|' + x.id) };
+    const s = imp(), d = document.documentElement.dataset, m = { da: SCHEDA, quando: _quando(), nome: camp().name || '', tema: { theme: d.theme, colore: d.colore, card: d.card }, vedono: vedonoHTML(), orologi: orologiHTML('tco'), conNome: _conNome, esito: _esitoT, altro: altroHTML(), doc: _docHTML(), piu: s.piu, ora: s.scene.filter((x) => x.tipo === 'voce').map((x) => x.gruppo + '|' + x.id) };
     // L'elenco porta le immagini, che possono pesare: si manda solo quando cambia
-    const e = _elenco('', false), t = _testi(), tk = JSON.stringify(t);
+    const e = _elenco('', false), w = ContenutiTavolo.wikiHTML(), t = _testi(), tk = JSON.stringify(t);
     if (tutto || tk !== _testiInviati) { _testiInviati = tk; m.testi = t; m.testiHTML = _testiHTML(t); }
+    if (tutto || w !== _wikiInviata) { _wikiInviata = w; m.wiki = w; }
     if (tutto || e !== _elencoInviato) { _elencoInviato = e; m.elenco = e; }
     if (tutto) m.css = $('st-css').textContent;
     _tc.postMessage(m);
@@ -336,7 +378,7 @@ const SchermoTavolo = (() => {
   const disegna = () => {
     const el = $('st-corpo'); if (!el) return;
     const s = imp(), scheda = (k, t) => '<button type="button" role="tab" class="btn btn-sm ' + (_scheda === k ? 'st-attiva' : 'btn-ghost') + '" aria-selected="' + (_scheda === k) + '" onclick="SchermoTavolo._vai(\'' + k + '\')">' + t + '</button>';
-    let h = vedonoHTML() + '<p id="st-esito" class="st-esito" role="status"' + (_esitoT ? '' : ' hidden') + '>' + esc(_esitoT) + '</p><div class="st-schede"><span role="tablist">' + scheda('mostra', 'Mostra') + scheda('orologi', 'Orologi') + scheda('altro', 'Turni e tempo') + scheda('collega', 'Collega lo schermo') + '</span><button type="button" class="btn btn-secondary" onclick="SchermoTavolo.telecomando()" title="Una finestra a parte con questi comandi">Apri il telecomando</button></div>';
+    let h = vedonoHTML() + '<p id="st-esito" class="st-esito" role="status"' + (_esitoT ? '' : ' hidden') + '>' + esc(_esitoT) + '</p><div class="st-schede"><span role="tablist">' + scheda('mostra', 'Immagini') + scheda('wiki', 'Wiki') + scheda('doc', 'Documenti e negozi') + scheda('orologi', 'Orologi') + scheda('altro', 'Turni e tempo') + scheda('collega', 'Collega lo schermo') + '</span><button type="button" class="btn btn-secondary" onclick="SchermoTavolo.telecomando()" title="Una finestra a parte con questi comandi">Apri il telecomando</button></div>';
     if (_scheda === 'mostra') h += '<div class="st-strumenti"><input id="st-cerca" class="form-input" autocomplete="off" placeholder="Cerca un\'immagine" aria-label="Cerca un\'immagine" value="' + esc(_cerca) + '" oninput="SchermoTavolo._cercaVoce(this.value)">' +
       '<label class="btn btn-secondary" style="cursor:pointer;">Dal dispositivo<input type="file" accept="image/*" hidden onchange="SchermoTavolo.daFile(this)"></label><button type="button" class="btn btn-ghost" onclick="SchermoTavolo.soloAdAlcuni()">Solo ad alcuni</button></div>' +
       '<label class="st-check"><input type="checkbox" ' + (_conNome ? 'checked' : '') + ' onchange="SchermoTavolo.nomeSiNo(this.checked)">Scrivi anche il nome sotto l\'immagine</label><label class="st-check"><input type="checkbox" ' + (s.piu ? 'checked' : '') + ' onchange="SchermoTavolo.piuSiNo(this.checked)"> Più immagini insieme, fino a ' + MAX + '</label>' +
@@ -344,6 +386,8 @@ const SchermoTavolo = (() => {
       '<details class="st-testo"><summary>Mostra un testo</summary><select class="form-select" aria-label="Riprendi un testo già scritto" onchange="SchermoTavolo.usaTesto(this.value)">' + _testiHTML(_testi()) + '</select><input id="st-titolo" class="form-input" autocomplete="off" placeholder="Titolo (facoltativo)" aria-label="Titolo"><textarea id="st-testo" class="form-input" data-no-editor rows="4" placeholder="Una lettera, un indovinello, un\'iscrizione..." aria-label="Testo da mostrare"></textarea><button type="button" class="btn btn-primary" onclick="SchermoTavolo.mandaTesto()">Mostra</button></details>';
     else if (_scheda === 'orologi') h += orologiHTML('st-or');
     else if (_scheda === 'altro') h += altroHTML();
+    else if (_scheda === 'wiki') h += '<div data-wiki>' + ContenutiTavolo.wikiHTML() + '</div>';
+    else if (_scheda === 'doc') h += _docHTML();
     else {
       const link = s.id ? indirizzo(s.id) : '';
       const due = _secondoHTML(), prima = window.screen.isExtended || _aperta();
@@ -355,6 +399,7 @@ const SchermoTavolo = (() => {
         (prima ? '' : due) + '<h3 class="st-gruppo">In una finestra da spostare</h3><p style="line-height:1.55;">Si apre su questo schermo e la porti tu dove serve. Funziona anche senza internet.</p><button type="button" class="btn btn-secondary" onclick="SchermoTavolo.finestra()">Apri la finestra</button>';
     }
     el.innerHTML = h;
+    const w = el.querySelector('[data-wiki]'); if (w) w.addEventListener('cerca', ContenutiTavolo.filtra);
   };
   // Aggiorna senza perdere quello che si sta scrivendo
   const ridisegna = () => {
@@ -427,7 +472,7 @@ const SchermoTavolo = (() => {
   let _chiave = '';
   const tessera = () => {
     const b = $('st-tessera'); if (!b || !camp()) return;
-    const s = imp(), k = JSON.stringify([camp().id, s.attivo, s.buio, s.scene, s.testo, s.visti, _sa() && window.screen.isExtended, _aperta(), _intera, orologi(), visibili().map((x) => x.nome), s.durate && _effetti(), rapide().map((x) => [x.id, x.nome, x.img.length, x.img.slice(-40)])]);
+    const s = imp(), k = JSON.stringify([camp().id, s.attivo, s.buio, s.scene, s.testo, s.scheda, s.negozio, s.visti, _sa() && window.screen.isExtended, _aperta(), _intera, orologi(), visibili().map((x) => [x.nome, x.nota, (x.img || '').length]), s.durate && _effetti(), rapide().map((x) => [x.id, x.nome, x.img.length, x.img.slice(-40)])]);
     if (k === _chiave && b.firstChild) return;
     _chiave = k;
     const r = rapide();
@@ -472,6 +517,10 @@ const SchermoTavolo = (() => {
       .st-mini { width:44px; height:44px; flex-shrink:0; display:grid; place-items:center; border-radius:10px; overflow:hidden; color:var(--text-primary); background:color-mix(in oklch, var(--text-primary) 9%, transparent); } .st-mini img { width:100%; height:100%; object-fit:cover; } .st-mini .ot-disco { width:36px; }
       .st-riga { display:flex; align-items:center; gap:14px; padding:14px 0 10px; } .st-riga > div { flex:1; min-width:0; } .st-riga p { margin:4px 0 0; line-height:1.45; color:var(--text-secondary); }
       .st-turni { list-style:none; margin:0 0 6px; padding:0; } .st-turni li { display:flex; align-items:center; gap:10px; min-height:48px; padding:2px 12px; border-radius:12px; } .st-turni li > span { flex:1; min-width:0; font-weight:600; overflow-wrap:anywhere; } .st-turni small { font-weight:400; font-size:0.84rem; color:var(--text-secondary); } .st-turni li.ora { background:color-mix(in oklch, var(--ac) 16%, transparent); }
+      .st-scheda { display:block; width:100%; min-height:44px; padding:8px 12px; border:0; border-radius:10px; background:none; color:var(--text-primary); font:inherit; text-align:left; cursor:pointer; overflow-wrap:anywhere; } .st-scheda:hover { background:color-mix(in oklch, var(--text-primary) 9%, transparent); }
+      .st-campo { display:flex; gap:12px; padding:10px 0; cursor:pointer; line-height:1.4; } .st-campo input { width:22px; height:22px; flex-shrink:0; accent-color:var(--ac); } .st-campo small { display:block; margin-top:2px; font-size:0.88rem; color:var(--text-secondary); overflow-wrap:anywhere; }
+      :root:not([data-theme="light"]) .st-campo input { color-scheme:dark; }
+      [data-wiki] [hidden] { display:none !important; } [data-wiki] .st-testo { margin-top:4px; } .st-scelta .st-gruppo { margin-top:12px; } .st-scelta p { margin:0 0 6px; color:var(--text-secondary); }
       .st-testo .form-select { width:100%; margin-bottom:8px; }
       .st-cosa { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.3; } .st-cosa small { font-size:0.84rem; color:var(--text-secondary); } .st-cosa > span { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .st-esito { margin:8px 0 0; padding:9px 12px; border-radius:10px; background:color-mix(in srgb, var(--warning-text, #b8860b) 14%, transparent); font-size:0.88rem; line-height:1.45; }
@@ -512,7 +561,12 @@ const SchermoTavolo = (() => {
       @media (orientation:portrait) { #tv.doppio #tv-scena { grid-template:minmax(0,3fr) minmax(0,2fr) / minmax(0,1fr); } #tv.doppio .tv-foglio { padding:2vh 6vw; } #tv-imgs[data-n="2"] { grid-template:repeat(2,minmax(0,1fr)) / minmax(0,1fr); } #tv-imgs[data-n="3"] { grid-template:repeat(3,minmax(0,1fr)) / minmax(0,1fr); } #tv.doppio #tv-imgs[data-n="2"] { grid-template:minmax(0,1fr) / repeat(2,minmax(0,1fr)); } #tv.doppio #tv-imgs[data-n="3"] { grid-template:minmax(0,1fr) / repeat(3,minmax(0,1fr)); } }
       #tv-scena img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; animation:tv-su .5s ease; }
       .tv-foglio { max-width:min(900px,88vw); max-height:100%; overflow-y:auto; padding:4vh 0; text-align:center; animation:tv-su .5s ease; }
-      .tv-foglio h1 { font-family:var(--font-display, serif); font-size:1.6em; line-height:1.15; margin:0 0 .5em; }
+      .tv-foglio h1 { font-family:var(--font-display, serif); font-size:1.6em; line-height:1.15; margin:0 0 .5em; color:inherit; }
+      #tv-fogli { width:100%; height:100%; min-height:0; display:grid; grid-template:minmax(0,1fr) / minmax(0,1fr); place-items:center; gap:0 2vw; }
+      #tv-fogli:not([data-n="1"]) { grid-template:minmax(0,1fr) / none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); } #tv.doppio #tv-scena:has(#tv-fogli:not([data-n="1"])) { grid-template-columns:minmax(0,1fr) minmax(0,2fr); }
+      @media (orientation:portrait) { #tv.doppio #tv-scena:has(#tv-fogli:not([data-n="1"])) { grid-template:minmax(0,2fr) minmax(0,3fr) / minmax(0,1fr); } #tv-fogli:not([data-n="1"]) { grid-template:none / minmax(0,1fr); grid-auto-flow:row; grid-auto-rows:minmax(0,1fr); } }
+      .tv-foglio { box-sizing:border-box; } .tv-foglio h2 { color:inherit; margin:-.3em 0 .8em; font-size:1em; font-weight:400; opacity:.8; } .tv-foglio p + p, .tv-foglio p + table { margin-top:.7em; } .tv-foglio .tv-campo { text-align:left; } .tv-campo b { color:var(--ot); font-weight:600; margin-right:.4em; }
+      .tv-foglio table { border-collapse:collapse; margin-left:auto; margin-right:auto; min-width:min(100%,20em); text-align:left; line-height:1.3; } .tv-foglio td { padding:.35em .5em; vertical-align:baseline; } .tv-foglio td:not(:first-child) { text-align:right; white-space:nowrap; } .tv-foglio td:last-child { color:var(--ot); font-weight:600; } .tv-foglio td small { display:block; font-size:.72em; opacity:.8; } .tv-foglio tr.finito { opacity:.5; }
       .tv-foglio p { font-size:1em; line-height:1.5; white-space:pre-wrap; margin:0; }
       .tv-attesa { text-align:center; padding:24px; color:#c9bcae; font-size:clamp(1rem,2vw,1.4rem); line-height:1.5; }
       .tv-codice { display:block; margin:.25em 0 .3em; color:#fff; font-size:clamp(3rem,13vw,8rem); line-height:1.1; letter-spacing:.12em; padding-left:.12em; }
@@ -541,7 +595,7 @@ const SchermoTavolo = (() => {
 
     let imgOra = '', testoOra = '';
     // Il testo si rimpicciolisce finche' ci sta: davanti allo schermo nessuno puo' scorrerlo
-    const adatta = () => { const f = $('tv-scena').querySelector('.tv-foglio'); if (!f) return; let n = Math.round(Math.min(40, Math.max(20, innerWidth * .028))); do f.style.fontSize = n + 'px'; while (f.scrollHeight > f.clientHeight + 1 && --n >= 13); };
+    const adatta = () => $('tv-scena').querySelectorAll('.tv-foglio').forEach((f) => { let n = Math.round(Math.min(40, Math.max(20, innerWidth * .028))); do f.style.fontSize = n + 'px'; while (f.scrollHeight > f.clientHeight + 1 && --n >= 12); });
     addEventListener('resize', adatta); document.fonts?.ready.then(adatta);
     const attesa = (x) => { imgOra = testoOra = ''; tv.className = ''; $('tv-scena').innerHTML = '<div class="tv-attesa">' + x + '</div>'; $('tv-alto').innerHTML = $('tv-orologi').innerHTML = ''; };
     const mostraDati = (d) => {
@@ -549,11 +603,11 @@ const SchermoTavolo = (() => {
       if (d?.v > VERSIONE && sessionStorage.getItem('pgs-tavolo-v') !== String(d.v)) { sessionStorage.setItem('pgs-tavolo-v', d.v); location.reload(); return; }
       if (!d || d.chiusa) { attesa('Questo schermo non è più collegato.<br>Chiedi al master un nuovo codice.'); return; }
       const or = Array.isArray(d.orologi) ? d.orologi : Object.values(d.orologi || {});
-      const lista = (v) => Array.isArray(v) ? v : Object.values(v || {}), im = (d.immagini ? lista(d.immagini) : d.scena ? [d.scena] : []).filter((x) => /^(https?:|data:image|blob:)/.test(x?.immagine || '')).slice(0, 4), tx = d.testo?.testo ? d.testo : d.scena?.testo ? d.scena : null;
+      const lista = (v) => Array.isArray(v) ? v : Object.values(v || {}), im = (d.immagini ? lista(d.immagini) : d.scena ? [d.scena] : []).filter((x) => /^(https?:|data:image|blob:)/.test(x?.immagine || '')).slice(0, 4), tx = d.fogli ? lista(d.fogli).filter(Boolean) : d.testo?.testo ? [d.testo] : d.scena?.testo ? [d.scena] : [];
       tv.classList.toggle('buio', !!d.buio);
-      tv.classList.toggle('solo-orologi', !im.length && !tx && or.length > 0);
-      tv.classList.toggle('doppio', !!(im.length && tx));
-      const z = $('tv-scena'), kI = im.length ? JSON.stringify(im) : '', kT = tx ? JSON.stringify([tx.titolo, tx.testo]) : '';
+      tv.classList.toggle('solo-orologi', !im.length && !tx.length && or.length > 0);
+      tv.classList.toggle('doppio', !!(im.length && tx.length));
+      const z = $('tv-scena'), kI = im.length ? JSON.stringify(im) : '', kT = tx.length ? JSON.stringify(tx) : '';
       z.querySelector(':scope > .tv-attesa')?.remove();
       // Ogni parte si ridisegna solo se cambia lei: l'altra non lampeggia
       if (kI !== imgOra) {
@@ -572,10 +626,12 @@ const SchermoTavolo = (() => {
         }
       }
       if (kT !== testoOra) {
-        testoOra = kT; z.querySelector('.tv-foglio')?.remove();
-        if (tx) z.insertAdjacentHTML('beforeend', '<div class="tv-foglio">' + (tx.titolo ? '<h1>' + esc(tx.titolo) + '</h1>' : '') + '<p>' + esc(tx.testo) + '</p></div>');
+        testoOra = kT; $('tv-fogli')?.remove();
+        if (tx.length) z.insertAdjacentHTML('beforeend', '<div id="tv-fogli" data-n="' + tx.length + '">' + tx.map((x) => '<div class="tv-foglio">' + (x.titolo ? '<h1>' + esc(x.titolo) + '</h1>' : '') + (x.sotto ? '<h2>' + esc(x.sotto) + '</h2>' : '') + (x.testo ? '<p>' + esc(x.testo) + '</p>' : '') +
+          lista(x.campi).map((c) => c.solo ? '<p>' + esc(c.testo) + '</p>' : '<p class="tv-campo"><b>' + esc(c.et) + '</b> ' + esc(c.testo) + '</p>').join('') +
+          (lista(x.righe).length ? '<table><tbody>' + lista(x.righe).map((o) => '<tr' + (o.quanti === '0' ? ' class="finito"' : '') + '><td>' + esc(o.nome) + (o.nota ? '<small>' + esc(o.nota) + '</small>' : '') + '</td><td>' + (o.quanti === '0' ? 'esaurito' : o.quanti ? '×' + esc(o.quanti) : '') + '</td><td>' + esc(o.prezzo) + '</td></tr>').join('') + '</tbody></table>' : '') + '</div>').join('') + '</div>');
       }
-      if (!im.length && !tx) z.innerHTML = '<div class="tv-attesa">' + esc(d.nome || '') + '</div>';
+      if (!im.length && !tx.length) z.innerHTML = '<div class="tv-attesa">' + esc(d.nome || '') + '</div>';
       const tu = lista(d.turni), du = lista(d.durate), q = d.tempo;
       $('tv-alto').innerHTML = (q ? '<div id="tv-tempo"><strong>' + esc(q.ora) + '</strong>' + esc([q.data, q.meteo].filter(Boolean).join(', ')) + '</div>' : '') + (du.length ? '<div>' + du.map((x) => esc(x.nome) + ': ' + esc(x.resta)).join(' &nbsp; ') + '</div>' : '') + (tu.length ? '<ol aria-label="Ordine dei turni">' + tu.map((x) => '<li' + (x.ora ? ' class="ora" aria-current="true"' : '') + '>' + esc(x.nome) + '</li>').join('') + '</ol>' : '');
       $('tv-orologi').innerHTML = or.map((o) => '<div>' + orologio({ max: Math.min(12, Math.max(1, +o.max || 6)), pieni: +o.pieni || 0 }) + '<span>' + esc(o.nome) + '</span></div>').join('');
@@ -630,7 +686,7 @@ const SchermoTavolo = (() => {
       // Turni, ora ed effetti cambiano da altre parti dell'app: se sono in vista lo schermo li segue
       setInterval(() => {
         if (!camp()) return;
-        const s = imp(), k = s.turni || s.tempo || s.durate ? JSON.stringify([camp().id, _vivo()]) : '';
+        const s = imp(), k = s.turni || s.tempo || s.durate || s.scheda || s.negozio ? JSON.stringify([camp().id, _vivo(), ContenutiTavolo.foglioScheda(s.scheda), s.negozio && ContenutiTavolo.listino(s.negozio)]) : '';
         if (k !== _vivoInviato) { const prima = _vivoInviato; _vivoInviato = k; if (k && prima) _aggiorna(); }
         if (_teleVivo) { const a = altroHTML(); if (a !== _altroInviato) { _altroInviato = a; _inviaTele(); } }
       }, 1000);
@@ -638,10 +694,10 @@ const SchermoTavolo = (() => {
       const nav = App.navigateTo;
       App.navigateTo = function (p) { nav.apply(App, arguments); if (p === 'sessione') setTimeout(tessera, 150); };
     });
-    document.addEventListener('campagna-cambiata', () => { _toccata = Date.now(); _file = {}; _vivoInviato = ''; _conNome = false; _esitoT = ''; setTimeout(() => { inviaQui(); _inviaTele(true); }, 50); });
+    document.addEventListener('campagna-cambiata', () => { _toccata = Date.now(); ContenutiTavolo.scegli(); _file = {}; _vivoInviato = ''; _conNome = false; _esitoT = ''; setTimeout(() => { inviaQui(); _inviaTele(true); }, 50); });
   }
 
-  const azioni = { piuSiNo, turniSiNo, tempoSiNo, durateSiNo, vistoSiNo, vistiTutti, mostra, oscura, togli, togliImmagine, togliTesto, nomeSiNo, daFileScelto, testo, cambia, aggiungiOrologio, sulTavolo, eliminaSubito };
+  const azioni = { mostraDoc, mostraNegozio, scegliScheda, campoScheda, mostraScheda, togliScheda, piuSiNo, turniSiNo, tempoSiNo, durateSiNo, vistoSiNo, vistiTutti, mostra, oscura, togli, togliImmagine, togliTesto, nomeSiNo, daFileScelto, testo, cambia, aggiungiOrologio, sulTavolo, eliminaSubito };
 
-  return { ...azioni, telecomando, inMostra, usaTesto, apri, testo, soloAdAlcuni, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, secondo, intero, chiudiFinestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
+  return { ...azioni, mostraImmagine, avviso, telecomando, inMostra, usaTesto, daWiki, apri, testo, soloAdAlcuni, mostra, immagini, collegato, mostraDaScheda, oscura, togli, nomeSiNo, daFile, mandaTesto, cambia, nuovoOrologio, sulTavolo, elimina, blocco, pulsante, finestra, secondo, intero, chiudiFinestra, abbina, accendi, spegni, copia, _vai, _cercaVoce, _pacchetto };
 })();

@@ -14,11 +14,11 @@
 
   $('tc').innerHTML = '<div id="tc-stacco" class="st-esito" role="status">Apri la tua campagna in Pocket GM Screen, nello stesso browser: il telecomando si collega da solo.</div>' +
     '<div id="tc-tutto" hidden><h1 id="tc-nome"></h1><div id="tc-vedono"></div><p id="tc-esito" class="st-esito" role="status" hidden></p>' +
-    '<div class="st-schede"><span role="tablist">' + [['mostra', 'Immagini'], ['testo', 'Testo'], ['orologi', 'Orologi'], ['altro', 'Turni e tempo']].map(([k, t]) => '<button type="button" role="tab" class="btn" data-scheda="' + k + '">' + t + '</button>').join('') + '</span></div>' +
+    '<div class="st-schede"><span role="tablist">' + [['mostra', 'Immagini'], ['wiki', 'Wiki'], ['doc', 'Documenti e negozi'], ['testo', 'Testo'], ['orologi', 'Orologi'], ['altro', 'Turni e tempo']].map(([k, t]) => '<button type="button" role="tab" class="btn" data-scheda="' + k + '">' + t + '</button>').join('') + '</span></div>' +
     '<div data-parte="mostra"><div class="st-strumenti"><input id="tc-cerca" class="form-input" autocomplete="off" placeholder="Cerca un\'immagine" aria-label="Cerca un\'immagine"><label class="btn btn-secondary" style="cursor:pointer;">Dal dispositivo<input id="tc-file" type="file" accept="image/*" hidden></label></div>' +
     '<label class="st-check"><input type="checkbox" id="tc-connome"> Scrivi anche il nome sotto l\'immagine</label><label class="st-check"><input type="checkbox" id="tc-piu"> Più immagini insieme, fino a 4</label><div id="tc-elenco"></div><p id="tc-niente" hidden>Nessuna immagine con questo nome.</p></div>' +
     '<div data-parte="testo"><select id="tc-testi" class="form-select" aria-label="Riprendi un testo già scritto"></select><input id="tc-titolo" class="form-input" autocomplete="off" placeholder="Titolo (facoltativo)" aria-label="Titolo"><textarea id="tc-testo" class="form-input" rows="7" placeholder="Una lettera, un indovinello, un\'iscrizione..." aria-label="Testo da mostrare"></textarea><button type="button" class="btn btn-primary" id="tc-manda">Mostra</button></div>' +
-    '<div data-parte="orologi" id="tc-orologi"></div><div data-parte="altro" id="tc-altro"></div></div>';
+    '<div data-parte="orologi" id="tc-orologi"></div><div data-parte="wiki" data-wiki id="tc-wiki"></div><div data-parte="doc" id="tc-doc"></div><div data-parte="altro" id="tc-altro"></div></div>';
   const st = document.createElement('style');
   st.textContent = `
     body { min-height:100vh; } #tc { max-width:900px; margin:0 auto; padding:16px 16px 40px; }
@@ -58,7 +58,7 @@
   };
   window.SchermoTavolo = new Proxy({}, { get: (_, k) => qui[k] || ((...a) => fai(k, ...a)) });
 
-  let orologiHTML = '', testi = [];
+  let docHTML = '', orologiHTML = '', testi = [];
   bc.onmessage = (e) => {
     const m = e.data;
     if (m?.via || m?.vuoto) { if (m.da === app) { clearTimeout(attesa); stacco(); } return; }
@@ -82,10 +82,13 @@
     $('tc-elenco').querySelectorAll('.st-voce').forEach((b) => b.classList.toggle('ora', m.ora.includes(b.dataset.voce)));
     $('tc-connome').checked = m.conNome; $('tc-piu').checked = m.piu;
     if ($('tc-altro').innerHTML !== m.altro) $('tc-altro').innerHTML = m.altro;
+    if (m.doc !== docHTML) { docHTML = m.doc; $('tc-doc').innerHTML = m.doc; }
+    if (m.wiki !== undefined) $('tc-wiki').innerHTML = m.wiki;
     if (m.testi) { testi = m.testi; $('tc-testi').innerHTML = m.testiHTML; }
   };
 
   $('tc-cerca').oninput = cerca;
+  $('tc-wiki').addEventListener('cerca', (e) => { const q = e.detail.trim().toLowerCase(); e.currentTarget.querySelectorAll('details[data-gruppo]').forEach((d) => { let n = 0; d.querySelectorAll('[data-cerca]').forEach((b) => { b.hidden = !b.dataset.cerca.includes(q); if (!b.hidden) n++; }); d.hidden = !n; d.open = !!q; }); });
   $('tc-connome').onchange = (e) => fai('nomeSiNo', e.target.checked);
   $('tc-piu').onchange = (e) => fai('piuSiNo', e.target.checked);
   $('tc-testi').onchange = (e) => { const t = testi[e.target.value]; if (t) { $('tc-titolo').value = t.titolo; $('tc-testo').value = t.testo; } };

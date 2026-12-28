@@ -148,7 +148,7 @@ const Negozi = (() => {
       '<h3>Cosa vende</h3><div class="nz-aggiungi"><input class="form-input" id="nz-cerca" autocomplete="off" aria-label="Aggiungi un oggetto" placeholder="Aggiungi: cerca nel Compendio o scrivi un nome tuo"><div id="nz-trovati"></div></div>' +
       (ogg.length ? '<div class="nz-riga nz-capo" aria-hidden="true"><span>Oggetto</span><span>Quanti</span><span>Prezzo</span></div>' : '') + '<div id="nz-righe">' + ogg.map(rigaHtml).join('') + '</div>' +
       '<h3>Prezzi per i giocatori</h3><div class="nz-scelte" role="group" aria-label="Prezzi per i giocatori">' + PREZZI.map(([p, t]) => '<button type="button" data-nz="prezzi" data-v="' + p + '" aria-pressed="' + ((n.variazione || 0) === p) + '">' + t + '</button>').join('') + '</div><p class="nz-dice nz-sotto">Il listino resta com’è: cambia solo quello che pagano loro.</p><div id="nz-vendite">' + venditeHtml() + '</div>';
-    $('nz-piede').innerHTML = '<button type="button" class="btn btn-ghost" data-nz="elimina" style="margin-right:auto;">Elimina</button>' + (v ? '<button type="button" class="btn btn-primary" data-nz="chiudiVivo">Chiudi il negozio</button>' : '<button type="button" class="btn btn-primary" data-nz="apriVivo">Apri ai giocatori</button>');
+    $('nz-piede').innerHTML = '<button type="button" class="btn btn-ghost" data-nz="elimina" style="margin-right:auto;">Elimina</button><button type="button" class="btn btn-secondary" data-nz="schermo">Sullo schermo</button>' + (v ? '<button type="button" class="btn btn-primary" data-nz="chiudiVivo">Chiudi il negozio</button>' : '<button type="button" class="btn btn-primary" data-nz="apriVivo">Apri ai giocatori</button>');
   };
   const segna = (i) => i.classList.toggle('no', !!i.value.trim() && inRame(i.value) == null);
   const scrivi = (el, k) => {
@@ -172,6 +172,7 @@ const Negozi = (() => {
     togli: (b) => { const r = b.closest('[data-o]'), id = r.dataset.o; salva(_id, (n) => ({ ...n, oggetti: n.oggetti.filter((o) => o.id !== id) })); if (aperto(_id)) nodo(_id).child('oggetti/' + id).remove(); r.remove(); },
     nota: (b) => { const i = b.closest('[data-o]').querySelector('.nz-nota'); i.hidden = !i.hidden; b.setAttribute('aria-expanded', String(!i.hidden)); if (!i.hidden) i.focus(); },
     prezzi: (b) => { salva(_id, (n) => ({ ...n, variazione: +b.dataset.v })); b.parentNode.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); if (aperto(_id)) trova(_id).n.oggetti.forEach((o) => manda(o, 'prezzo')); },
+    schermo: () => { SchermoTavolo.mostraNegozio(_id, true); SchermoTavolo.avviso('Il listino'); },
     apriVivo, chiudiVivo: () => chiudiVivo(),
     elimina: () => { const id = _id, { n } = trova(id); openConfirmModal('Eliminare il negozio?', '"' + (n.nome || 'Senza nome') + '" e il suo listino spariscono dalla campagna.', async () => { if (aperto(id) && !(await chiudiVivo(id))) return; App.saveActiveCampaign({ negozi: (camp().negozi || []).filter((x) => x.id !== id), locations: luoghi().map((l) => l.negozi ? { ...l, negozi: l.negozi.filter((x) => x.id !== id) } : l) }); _id = ''; disegna(); }, 'Elimina'); },
   };
@@ -190,5 +191,5 @@ const Negozi = (() => {
     @media (max-width:560px) { .nz-due { grid-template-columns:minmax(0,1fr); gap:0; } .nz-capo { display:none; } .nz-riga { grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 44px 44px; padding:12px; border-radius:16px; background:color-mix(in oklch, var(--text-primary) 6%, transparent); } .nz-nome, .nz-nota { grid-column:1 / -1; } #nz-trovati button { flex-direction:column; gap:0; } #nz-trovati small { text-align:left; } }
   `;
   document.head.appendChild(st);
-  return { apri, chiudi, tutti, aperto, inRame, daRame, _finale: finale };
+  return { vivo: (id) => vivi()[id] || null, apri, chiudi, tutti, aperto, inRame, daRame, _finale: finale };
 })();
