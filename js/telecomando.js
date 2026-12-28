@@ -10,7 +10,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const bc = new BroadcastChannel('pgs-telecomando');
-  let collegato = false, scheda = 'mostra', attesa = null;
+  let app = '', ultimo = 0, collegato = false, scheda = 'mostra', attesa = null;
 
   $('tc').innerHTML = '<div id="tc-stacco" class="st-esito" role="status">Apri la tua campagna in Pocket GM Screen, nello stesso browser: il telecomando si collega da solo.</div>' +
     '<div id="tc-tutto" hidden><h1 id="tc-nome"></h1><div id="tc-vedono"></div><p id="tc-esito" class="st-esito" role="status" hidden></p>' +
@@ -33,9 +33,9 @@
   const vai = (k) => { scheda = k; document.querySelectorAll('[data-parte]').forEach((e) => { e.hidden = e.dataset.parte !== k; }); document.querySelectorAll('[data-scheda]').forEach((b) => { const s = b.dataset.scheda === k; b.className = 'btn ' + (s ? 'st-attiva' : 'btn-ghost'); b.setAttribute('aria-selected', s); }); };
   document.querySelectorAll('[data-scheda]').forEach((b) => { b.onclick = () => vai(b.dataset.scheda); });
 
-  const stacco = () => { collegato = false; $('tc-stacco').hidden = false; $('tc-tutto').hidden = true; };
+  const stacco = () => { collegato = false; app = ''; ultimo = 0; $('tc-stacco').hidden = false; $('tc-tutto').hidden = true; };
   const fai = (nome, ...con) => {
-    bc.postMessage({ fai: nome, con });
+    bc.postMessage({ per: app, fai: nome, con });
     // Ogni comando torna indietro come nuovo stato: se non torna, l'app e' chiusa
     clearTimeout(attesa); attesa = setTimeout(stacco, nome === 'daFileScelto' ? 15000 : 4000);
   };
@@ -61,8 +61,11 @@
   let orologiHTML = '', testi = [];
   bc.onmessage = (e) => {
     const m = e.data;
-    if (m === 'via' || m?.vuoto) { clearTimeout(attesa); stacco(); return; }
+    if (m?.via || m?.vuoto) { if (m.da === app) { clearTimeout(attesa); stacco(); } return; }
     if (!m || !m.vedono) return;
+    // Due schede dell'app aperte: si segue quella usata per ultima
+    if (m.da !== app) { if (m.quando < ultimo) return; app = m.da; if (m.elenco === undefined) bc.postMessage('ciao'); }
+    ultimo = m.quando;
     clearTimeout(attesa);
     if (m.css) st.textContent = m.css + st.textContent.slice(st.textContent.indexOf('\n    body {'));
     Object.entries(m.tema).forEach(([k, v]) => { if (v) document.documentElement.dataset[k] = v; });

@@ -34,6 +34,12 @@ const SchermoTavolo = (() => {
   const PARAM = E_LO_SCHERMO ? new URLSearchParams(location.search).get('s') : null;
   const indirizzo = (s) => new URL('tavolo/?s=' + s, location.origin + location.pathname.replace(/[^/]*$/, '')).href;
   const CANALE = 'pgs-tavolo';
+  // Da alzare quando cambia quello che lo schermo sa mostrare: una finestra rimasta aperta si ricarica da sola
+  const VERSIONE = 98;
+  // Con l'app aperta in due schede comanda quella usata per ultima: lo schermo e il telecomando ignorano l'altra
+  const SCHEDA = Math.random().toString(36).slice(2);
+  let _toccata = 0;
+  const _quando = () => Math.max(_toccata, imp().toccata || 0);
   const camp = () => (typeof App !== 'undefined' ? App.getActiveCampaign() : null);
   const ico = (d, l = 16) => '<svg aria-hidden="true" width="' + l + '" height="' + l + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>';
   const SCHERMO = '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>';
@@ -98,7 +104,7 @@ const SchermoTavolo = (() => {
   const _pacchetto = (link) => {
     const s = imp(), immagini = s.scene.map((x, i) => ({ immagine: link[i] || '', titolo: x.nome && x.tipo === 'voce' ? voce(x.gruppo, x.id)?.nome || '' : '' })).filter((x) => x.immagine);
     return {
-      nome: camp()?.name || '', buio: !!s.buio, aggiornatoAt: Date.now(), immagini,
+      nome: camp()?.name || '', buio: !!s.buio, aggiornatoAt: Date.now(), v: VERSIONE, quando: _quando(), immagini,
       // Per gli schermi aperti prima di questo aggiornamento, che conoscono una sola immagine
       scena: immagini[0] || null,
       testo: s.testo ? { titolo: s.testo.titolo || '', testo: String(s.testo.testo || '').slice(0, 4000) } : null,
@@ -140,7 +146,7 @@ const SchermoTavolo = (() => {
   let _vivoInviato = '', _altroInviato = '', _esitoT = '';
   const _esito = (t) => { _esitoT = t; _inviaTele(); const e = $('st-esito'); if (e) { e.textContent = t; e.hidden = !t; } };
 
-  const _salva = (patch) => { App.saveActiveCampaign({ schermoTavolo: { ...imp(), ...patch } }); _aggiorna(); };
+  const _salva = (patch) => { _toccata = Date.now(); App.saveActiveCampaign({ schermoTavolo: { ...imp(), ...patch, toccata: _toccata } }); _aggiorna(); };
   const _aggiorna = () => { _esito(''); inviaQui(); inviaLontano(); ridisegna(); };
 
   // Una alla volta, oppure (piu) si aggiungono e un secondo tocco le toglie
@@ -200,7 +206,7 @@ const SchermoTavolo = (() => {
   const mandaTesto = () => { const t = $('st-testo').value.trim(); if (!t) { $('st-testo').focus(); return; } testo($('st-titolo').value.trim(), t); };
 
   // ── Orologi ──
-  const _salvaOrologi = (l) => { App.saveActiveCampaign({ orologi: l }); _aggiorna(); };
+  const _salvaOrologi = (l) => { _toccata = Date.now(); App.saveActiveCampaign({ orologi: l }); _aggiorna(); };
   const cambia = (id, d) => {
     let finito = null;
     _salvaOrologi(orologi().map((o) => { if (o.id !== id) return o; const pieni = Math.max(0, Math.min(o.max, o.pieni + d)); if (pieni === o.max && o.pieni < o.max) finito = o; return { ...o, pieni }; }));
@@ -302,8 +308,8 @@ const SchermoTavolo = (() => {
   let _tc = null, _teleVivo = false, _elencoInviato = '', _testiInviati = '';
   const _inviaTele = (tutto) => {
     if (!_teleVivo || !_tc) return;
-    if (!camp()) { _tc.postMessage({ vuoto: true }); return; }
-    const s = imp(), d = document.documentElement.dataset, m = { nome: camp().name || '', tema: { theme: d.theme, colore: d.colore, card: d.card }, vedono: vedonoHTML(), orologi: orologiHTML('tco'), conNome: _conNome, esito: _esitoT, altro: altroHTML(), piu: s.piu, ora: s.scene.filter((x) => x.tipo === 'voce').map((x) => x.gruppo + '|' + x.id) };
+    if (!camp()) { _tc.postMessage({ vuoto: true, da: SCHEDA }); return; }
+    const s = imp(), d = document.documentElement.dataset, m = { da: SCHEDA, quando: _quando(), nome: camp().name || '', tema: { theme: d.theme, colore: d.colore, card: d.card }, vedono: vedonoHTML(), orologi: orologiHTML('tco'), conNome: _conNome, esito: _esitoT, altro: altroHTML(), piu: s.piu, ora: s.scene.filter((x) => x.tipo === 'voce').map((x) => x.gruppo + '|' + x.id) };
     // L'elenco porta le immagini, che possono pesare: si manda solo quando cambia
     const e = _elenco('', false), t = _testi(), tk = JSON.stringify(t);
     if (tutto || tk !== _testiInviati) { _testiInviati = tk; m.testi = t; m.testiHTML = _testiHTML(t); }
@@ -318,9 +324,9 @@ const SchermoTavolo = (() => {
       const d = e.data;
       if (d === 'ciao') { _teleVivo = true; _inviaTele(true); }
       else if (d === 'addio') _teleVivo = false;
-      else if (d && Object.hasOwn(COMANDI, d.fai) && camp()) azioni[d.fai](...(d.con || []));
+      else if (d && d.per === SCHEDA && Object.hasOwn(COMANDI, d.fai) && camp()) azioni[d.fai](...(d.con || []));
     };
-    window.addEventListener('pagehide', () => _tc.postMessage('via'));
+    window.addEventListener('pagehide', () => _tc.postMessage({ via: true, da: SCHEDA }));
   };
   const telecomando = () => {
     const w = window.open(new URL('telecomando/', location.origin + location.pathname.replace(/[^/]*$/, '')).href, 'pgs-telecomando', 'popup,width=480,height=820');
@@ -539,6 +545,8 @@ const SchermoTavolo = (() => {
     addEventListener('resize', adatta); document.fonts?.ready.then(adatta);
     const attesa = (x) => { imgOra = testoOra = ''; tv.className = ''; $('tv-scena').innerHTML = '<div class="tv-attesa">' + x + '</div>'; $('tv-alto').innerHTML = $('tv-orologi').innerHTML = ''; };
     const mostraDati = (d) => {
+      // Una volta sola per versione: se la copia salvata e' ancora vecchia non deve ricaricarsi all'infinito
+      if (d?.v > VERSIONE && sessionStorage.getItem('pgs-tavolo-v') !== String(d.v)) { sessionStorage.setItem('pgs-tavolo-v', d.v); location.reload(); return; }
       if (!d || d.chiusa) { attesa('Questo schermo non è più collegato.<br>Chiedi al master un nuovo codice.'); return; }
       const or = Array.isArray(d.orologi) ? d.orologi : Object.values(d.orologi || {});
       const lista = (v) => Array.isArray(v) ? v : Object.values(v || {}), im = (d.immagini ? lista(d.immagini) : d.scena ? [d.scena] : []).filter((x) => /^(https?:|data:image|blob:)/.test(x?.immagine || '')).slice(0, 4), tx = d.testo?.testo ? d.testo : d.scena?.testo ? d.scena : null;
@@ -575,7 +583,7 @@ const SchermoTavolo = (() => {
     };
 
     if (PARAM === 'qui') {
-      const bc = new BroadcastChannel(CANALE); let visto = false;
+      const bc = new BroadcastChannel(CANALE); let visto = false, ultimo = -1;
       window.addEventListener('message', (e) => {
         if (e.origin !== location.origin || e.source !== window.opener) return;
         if (e.data === 'pgs-esci') document.exitFullscreen?.().catch(() => {});
@@ -583,7 +591,7 @@ const SchermoTavolo = (() => {
       });
       document.addEventListener('fullscreenchange', () => bc.postMessage(document.fullscreenElement ? 'intero-si' : 'intero-no'));
       window.addEventListener('pagehide', () => bc.postMessage('chiusa'));
-      bc.onmessage = (e) => { if (e.data === 'chi') bc.postMessage('presente'); else if (e.data === 'chiudi') window.close(); else if (e.data && typeof e.data === 'object') { visto = true; mostraDati(e.data); } };
+      bc.onmessage = (e) => { if (e.data === 'chi') bc.postMessage('presente'); else if (e.data === 'chiudi') window.close(); else if (e.data && typeof e.data === 'object') { const q = e.data.quando ?? -1; if (q < ultimo) return; ultimo = q; visto = true; mostraDati(e.data); } };
       bc.postMessage('ciao');
       setTimeout(() => { if (!visto) attesa('Tieni aperta la tua campagna nell\'altra finestra:<br>quello che mostri compare qui.'); }, 1500);
       return;
@@ -630,7 +638,7 @@ const SchermoTavolo = (() => {
       const nav = App.navigateTo;
       App.navigateTo = function (p) { nav.apply(App, arguments); if (p === 'sessione') setTimeout(tessera, 150); };
     });
-    document.addEventListener('campagna-cambiata', () => { _file = {}; _vivoInviato = ''; _conNome = false; _esitoT = ''; setTimeout(() => { inviaQui(); _inviaTele(true); }, 50); });
+    document.addEventListener('campagna-cambiata', () => { _toccata = Date.now(); _file = {}; _vivoInviato = ''; _conNome = false; _esitoT = ''; setTimeout(() => { inviaQui(); _inviaTele(true); }, 50); });
   }
 
   const azioni = { piuSiNo, turniSiNo, tempoSiNo, durateSiNo, vistoSiNo, vistiTutti, mostra, oscura, togli, togliImmagine, togliTesto, nomeSiNo, daFileScelto, testo, cambia, aggiungiOrologio, sulTavolo, eliminaSubito };
