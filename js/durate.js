@@ -88,5 +88,8 @@ const Durate = (() => {
   document.addEventListener('campagna-cambiata', () => setTimeout(tessera, 50));
   document.addEventListener('DOMContentLoaded', () => setInterval(tessera, 3000));
 
-  return { passato, aggiungi, daCampo, rinnova, togli, html, tessera };
+  // Per lo Schermo del tavolo: solo quelli ancora accesi
+  const rimasti = () => { const cal = Calendario.get(); if (!cal) return []; const ora = minuti(cal); return lista().filter((x) => x.fine > ora).map((x) => ({ nome: x.nome, resta: 'ancora ' + quanto(x.fine - ora) })); };
+
+  return { rimasti, passato, aggiungi, daCampo, rinnova, togli, html, tessera };
 })();

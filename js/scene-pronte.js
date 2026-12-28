@@ -143,9 +143,9 @@ const ScenePlanner = (() => {
   };
   const alTavolo = (b) => {
     const copione = (pieno(b.note) ? VOCE.nota({ testo: b.note }) : '') + (b.copione || []).map((x) => VOCE[x.t] ? VOCE[x.t](x) : '').join('');
-    const chi = (b.pngIds || []).map(png).filter(Boolean), im = (b.mostra || []).map(immagine).filter(Boolean), m = brano(b.brano), ml = brano(b.branoLotta), s = scontro(b.scontro), lg = luogo(b.luogoId), ora = camp()?.schermoTavolo?.scena;
+    const chi = (b.pngIds || []).map(png).filter(Boolean), im = (b.mostra || []).map(immagine).filter(Boolean), m = brano(b.brano), ml = brano(b.branoLotta), s = scontro(b.scontro), lg = luogo(b.luogoId);
     const lato = (chi.length || lg ? '<section><h3>Chi c\'è e dove</h3><div class="sp-chip">' + (lg ? '<button type="button" data-sp="scheda" data-v="luoghi|' + esc(lg.id) + '">' + faccia(lg) + esc(nome(lg)) + '</button>' : '') + chi.map((n) => '<button type="button" data-sp="scheda" data-v="png|' + esc(n.id) + '">' + faccia(n) + esc(nome(n)) + '</button>').join('') + '</div></section>' : '') +
-      (im.length ? '<section><h3>Da mostrare ai giocatori</h3><div class="sp-immagini">' + im.map((x) => { const su = ora && ora.gruppo === x.g && ora.id === x.id; return '<button type="button" class="st-voce' + (su ? ' ora' : '') + '" aria-pressed="' + !!su + '" data-sp="mostra" data-v="' + esc(x.g + '|' + x.id) + '"><img src="' + img(x.img) + '" alt="" loading="lazy"><span>' + esc(x.nome) + '</span></button>'; }).join('') + '</div><button type="button" class="btn btn-ghost" data-sp="soloA">Mostra solo ad alcuni</button></section>' : '') +
+      (im.length ? '<section><h3>Da mostrare ai giocatori</h3><div class="sp-immagini">' + im.map((x) => { const su = SchermoTavolo.inMostra(x.g, x.id); return '<button type="button" class="st-voce' + (su ? ' ora' : '') + '" aria-pressed="' + !!su + '" data-sp="mostra" data-v="' + esc(x.g + '|' + x.id) + '"><img src="' + img(x.img) + '" alt="" loading="lazy"><span>' + esc(x.nome) + '</span></button>'; }).join('') + '</div><button type="button" class="btn btn-ghost" data-sp="soloA">Mostra solo ad alcuni</button></section>' : '') +
       (m || ml ? '<section><h3>Musica</h3><div class="sp-musiche">' + (m ? tastoMusica(m, ml && 'Atmosfera') : '') + (ml ? tastoMusica(ml, 'Battaglia') : '') + '</div></section>' : '') +
       (s ? '<section><h3>Scontro</h3><button type="button" class="btn btn-secondary sp-largo" data-sp="scontro">' + ico(I.spade) + (s.t === 'salvato' ? 'Comincia: ' : 'Apri: ') + esc(s.nome) + '</button></section>' : '');
     return copione || lato ? '<div class="sp-due' + (copione && lato ? '' : ' sola') + '">' + (copione ? '<div class="sp-copione">' + copione + '</div>' : '') + (lato ? '<aside class="sp-lato">' + lato + '</aside>' : '') + '</div>'
@@ -175,7 +175,7 @@ const ScenePlanner = (() => {
     _aperta = id; _vista = 'tavolo';
     const b = scena(), im = (b.mostra || []).map(immagine).filter(Boolean)[0], m = brano(b.brano);
     if (im && b.subito !== false && typeof SchermoTavolo !== 'undefined') {
-      if (SchermoTavolo.collegato()) SchermoTavolo.mostra(im.g, im.id);
+      if (SchermoTavolo.collegato()) { if (!SchermoTavolo.inMostra(im.g, im.id)) SchermoTavolo.mostra(im.g, im.id); }
       else Toast.show('L\'immagine è pronta: per farla vedere collega lo Schermo del tavolo', 'info', 3500);
     }
     if (m && Musica.incorpora(m.url)) Musica.lettore(m, coppia(b));
