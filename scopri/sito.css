@@ -296,3 +296,11 @@ main > .famiglia { min-height: 0; padding-top: 0; background: none; }
 .app-carta__testo > span { font-size: 1rem; line-height: 1.45; }
 @media (max-width: 899px) { .app-griglia { grid-template-columns: minmax(0, 1fr); } .app-carta:last-child { grid-column: span 1; } }
 @media (max-width: 599px) { .app-griglia { gap: 10px; } .app-carta__img { width: 96px; min-height: 96px; height: auto; } .app-carta__img img { width: 96px; height: 96px; } .app-carta__testo { padding: 12px 16px; } .app-carta strong { font-size: 1.25rem; } .app-carta__testo > span { font-size: .95rem; } }
+
+/* Pagine delle altre app: stessa stanza, con la tinta dell'app (--tinta sta nella pagina) */
+.pagina-app { --stanza: oklch(13% .024 var(--tinta)); --fondo: oklch(16.5% .028 var(--tinta)); --petrolio: oklch(19% .032 var(--tinta)); --foglio: oklch(22% .036 var(--tinta)); --carta: oklch(94% .02 var(--tinta)); --nebbia: oklch(80% .025 var(--tinta)); --inchiostro: oklch(17% .03 var(--tinta)); background: var(--stanza); color: var(--carta); }
+.testa-app__torna { display: inline-flex; align-items: center; min-height: 44px; color: var(--nebbia); }
+.testa-app__nome { display: flex; align-items: center; gap: 14px; margin: 12px 0 20px; font: 400 1.5rem/1.2 var(--display); }
+.testa-app__nome img { width: 60px; height: 60px; border-radius: 16px; }
+.testa-app .azioni { margin-top: 28px; }
+.testa-app p.testa-app__nota { margin-top: 18px; max-width: 42rem; color: var(--nebbia); font-size: 1.05rem; }
