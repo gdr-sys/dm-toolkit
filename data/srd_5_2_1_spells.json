@@ -556,7 +556,7 @@
   "durata": "1 round",
   "componenti": "V,S",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "Una barriera impercettibile di forza magica protegge l'incantatore. Fino all'inizio del suo turno successivo ottiene un bonus di +5 alla CA, anche contro l'attacco che ha innescato la reazione, e non subisce danni da dardo incantato."
  },
  {
   "id": "aiuto",
@@ -790,7 +790,7 @@
   "durata": "Concentrazione, fino a 8 ore",
   "componenti": "V,M (una lingua di serpente e un po' di favo o una goccia d'olio dolce)",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "L'incantatore suggerisce un'attività, descritta in non più di 25 parole, a una creatura entro gittata che può vedere e che può sentirlo e capirlo. La suggestione deve sembrare realizzabile e non comportare nulla che infligga chiaramente danni al bersaglio o ai suoi alleati.\nIl bersaglio deve superare un tiro salvezza su Saggezza, altrimenti è affascinato per la durata o finché l'incantatore o i suoi alleati non gli infliggono danni. Il bersaglio affascinato segue la suggestione al meglio delle sue capacità. L'attività può durare quanto l'incantesimo; se si completa prima, l'incantesimo termina per il bersaglio appena la conclude."
  },
  {
   "id": "trova_trappole",
@@ -803,7 +803,7 @@
   "durata": "Istantanea",
   "componenti": "V,S",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "L'incantatore percepisce qualsiasi trappola entro gittata che si trovi nella sua linea di vista. Per questo incantesimo è una trappola ogni oggetto o meccanismo creato per causare danni o altri pericoli: rientrano quindi l'incantesimo allarme, il glifo di interdizione o una fossa meccanica, ma non un punto debole del pavimento, un soffitto instabile o una dolina nascosta.\nL'incantesimo rivela che una trappola è presente, ma non dove si trova. L'incantatore apprende la natura generale del pericolo che essa rappresenta."
  },
  {
   "id": "zona_di_verita",
@@ -816,7 +816,7 @@
   "durata": "10 minuti",
   "componenti": "V,S",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "L'incantatore crea una zona magica che protegge dagli inganni in una sfera del raggio di 4,5 metri, centrata su un punto entro gittata. Finché l'incantesimo non termina, una creatura che entra nell'area per la prima volta in un turno o vi inizia il proprio turno effettua un tiro salvezza su Carisma. Se lo fallisce, non può mentire deliberatamente finché si trova nell'area. L'incantatore sa se la creatura supera o fallisce il tiro.\nLa creatura influenzata è consapevole dell'incantesimo e può evitare di rispondere alle domande a cui risponderebbe mentendo. Può essere evasiva, ma deve dire il vero."
  },
  {
   "id": "animare_morti",
@@ -1258,7 +1258,7 @@
   "durata": "10 minuti",
   "componenti": "V,S,M (un pizzico di fosforo o una lucciola)",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "Fiamme sottili avvolgono l'incantatore per la durata, proiettando luce intensa in un raggio di 3 metri e luce fioca per altri 3 metri.\nLe fiamme formano uno scudo caldo o uno scudo freddo, a scelta dell'incantatore: lo scudo caldo dà resistenza ai danni da freddo, lo scudo freddo dà resistenza ai danni da fuoco.\nInoltre, ogni volta che una creatura entro 1,5 metri colpisce l'incantatore con un tiro per colpire in mischia, dallo scudo divampa una fiammata: l'attaccante subisce 2d8 danni da fuoco (scudo caldo) o 2d8 danni da freddo (scudo freddo)."
  },
  {
   "id": "animare_oggetti",
@@ -1414,7 +1414,7 @@
   "durata": "Istantanea",
   "componenti": "V,S,M (argilla e sabbia)",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "L'incantatore trasforma la roccia non magica in fango o viceversa in un cubo con spigolo di 12 metri. Il fango rallenta le creature e può intrappolarle, mentre il fango trasformato in roccia può imprigionare chi vi si trova dentro."
  },
  {
   "id": "banchetto_degli_eroi",
@@ -1505,7 +1505,7 @@
   "durata": "Concentrazione, fino a 1 minuto",
   "componenti": "V,S",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "Per la durata, gli occhi dell'incantatore diventano un vuoto nero come l'inchiostro. Una creatura a sua scelta entro 18 metri che può vedere deve superare un tiro salvezza su Saggezza o subire per la durata uno degli effetti seguenti, a scelta dell'incantatore.\nIn ciascuno dei suoi turni, finché l'incantesimo non termina, l'incantatore può effettuare un'azione di Magia per bersagliare un'altra creatura, ma non una che abbia già superato un tiro salvezza contro questo lancio.\nAddormentato. Il bersaglio è privo di sensi. Si sveglia se subisce danni o se un'altra creatura usa un'azione per scuoterlo.\nIn preda al panico. Il bersaglio è spaventato. In ogni suo turno deve effettuare l'azione di Scatto e allontanarsi dall'incantatore per la via più breve e sicura. L'effetto termina se arriva ad almeno 18 metri dall'incantatore, in un punto da cui non può vederlo.\nNauseato. Il bersaglio è avvelenato."
  },
  {
   "id": "visione_del_vero",
@@ -1518,7 +1518,7 @@
   "durata": "1 ora",
   "componenti": "V,S,M (un unguento per gli occhi del valore di 25 mo (consumato))",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "Per la durata, la creatura consenziente toccata dall'incantatore ha vista pura entro un raggio di 36 metri."
  },
  {
   "id": "dito_della_morte",
@@ -1570,7 +1570,7 @@
   "durata": "Istantanea",
   "componenti": "V,S",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "Una tempesta di fuoco compare entro gittata. L'area è composta da un massimo di dieci cubi con spigolo di 3 metri, disposti come l'incantatore preferisce; ogni cubo deve essere contiguo ad almeno un altro. Ogni creatura nell'area effettua un tiro salvezza su Destrezza: subisce 7d10 danni da fuoco se lo fallisce, o la metà se lo supera.\nGli oggetti infiammabili nell'area che non sono indossati o trasportati prendono fuoco."
  },
  {
   "id": "antipatia_simpatia",
@@ -1661,7 +1661,7 @@
   "durata": "24 ore",
   "componenti": "V,S",
   "rituale": false,
-  "descrizione": ""
+  "descrizione": "Finché l'incantesimo non termina, una creatura consenziente toccata dall'incantatore è immune ai danni psichici e alla condizione affascinato. Inoltre ignora tutto ciò che ne percepirebbe le emozioni o l'allineamento, ne leggerebbe i pensieri o ne individuerebbe la posizione con la magia. Nessun incantesimo, nemmeno desiderio, può raccogliere informazioni sul bersaglio, osservarlo a distanza o controllarne la mente."
  },
  {
   "id": "desiderio",

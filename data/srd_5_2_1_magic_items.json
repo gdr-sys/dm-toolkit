@@ -885,6 +885,7 @@
   "nome": "Bracciali dell'arciere",
   "tipo": "Oggetto meraviglioso",
   "tipo_base": "Oggetto meraviglioso",
+  "rarita": "non comune",
   "richiede_sintonia": true,
   "descrizione": "Quando il personaggio indossa questi bracciali, ha competenza nell'arco lungo e nell'arco corto e ottiene un bonus di +2 ai tiri per i danni effettuati con tali armi."
  },
@@ -2233,6 +2234,7 @@
   "nome": "Sfera annientatrice",
   "tipo": "Oggetto meraviglioso",
   "tipo_base": "Oggetto meraviglioso",
+  "rarita": "leggendaria",
   "richiede_sintonia": false,
   "descrizione": "Questa sfera nera del diametro di 60 centimetri è un buco nel multiverso che fluttua a mezz'aria e che è stabilizzato da un campo magico che lo circonda.\nLa sfera annienta tutta la materia che attraversa e che passa attraverso di essa, a eccezione dei manu-fatti. A meno che un manufatto non sia suscettibile ai danni di una sfera annientatrice, esso vi passa attraverso e ne esce illeso. Ogni altra cosa che tocca la sfera, ma che non ne viene interamente inghiottita e annientata, subisce 8d10 danni da forza.\n\n**Controllare la sfera**\nLa sfera annientatrice rimane stazionaria finché qualcuno non ne assume il controllo. Se il personaggio si trova entro 18 metri da una sfera, con un'azione di Magia può effettuare una prova di Intelligenza (Arcano) con CD 25. In caso di successo, assume il controllo della sfera fino all'inizio del turno successivo togliendolo a qualsiasi altra creatura la controllasse prima di lui. In caso di fallimento,la sfera si sposta in linea retta verso il personaggio, avvicinandosi di 3 metri. \nFinché il personaggio controlla la sfera, può farla muovere in una direzione qualunque come azione bonus, fino a un numero di metri pari a 1,5 × il suo modificatore di Intelligenza (per un minimo di 1,5 metri). Se la sfera entra nello spazio occupato da una creatura, quest'ultima deve superare un tiro salvezza su Destrezza con CD 19 per non farsi toc-care, altrimenti subisce 8d10 danni da forza. Se la creatura scende a 0 punti ferita dopo aver subito tali danni viene obliterata, lasciando i suoi averi ma nessun altro resto fisico.\n\n**Interazioni con la sfera**\nSe la sfera entra in contatto con un portale planare, come quello creato dall'incantesimo portale, o con uno spazio extradi-mensionale, come quello di un buco portatile, il GM determina casualmente ciò che succede, usando la tabella seguente.",
   "sezioni": [
@@ -2436,6 +2438,7 @@
   "nome": "Talismano del bene puro",
   "tipo": "Oggetto meraviglioso",
   "tipo_base": "Oggetto meraviglioso",
+  "rarita": "leggendario",
   "richiede_sintonia": true,
   "descrizione": "Questo talismano è un potente simbolo del bene. Qualsiasi immondo o non morto che tocchi il talismano subisce 8d6 danni radiosi, per poi subirli nuovamente ogni volta che termina il suo turno impugnando o trasportando il talismano.\n\n**Castigo puro**\nIl talismano ha 7 cariche. Mentre il personaggio lo indossa o lo impugna può effet-tuare un'azione di Magia per consumare 1 carica e prendere di mira una creatura che è in grado di vedere a terra entro 36 metri da sé. Dopodiché, si apre una fenditura sotto il bersaglio, il quale effettua un tiro salvezza su Destrezza con CD 20. Se il bersaglio è un immondo o un non morto, effettua la prova con svantaggio. In caso di fallimento, cade nella fenditura e viene distrutto senza lasciare traccia. In caso di successo, non cade nella fenditura ma subisce 4d6 danni psichici. In ognuno dei due casi, la fenditura si richiude senza lasciare alcuna traccia della sua esistenza. Quando il personaggio consuma l'ultima carica, il talismano si disperde in una manciata di scintille dorate ed è distrutto.\n\n**Simbolo sacro**\nIl personaggio può usare il talismano come simbolo sacro. Mentre lo indossa o lo impugna, ottiene un bonus di +2 ai tiri per colpire con incantesimo."
  },

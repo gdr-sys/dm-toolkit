@@ -11,9 +11,6 @@ const EDIZIONI = ['srd_5_1', 'srd_5_2_1'];
 const unici = (elenco, nome) => assert.equal(new Set(elenco.map((x) => x.id)).size, elenco.length, nome);
 // Creature evocate da un incantesimo: PF e GS dipendono da chi le evoca.
 const EVOCATE = ['cavalcatura_ultraterrena', 'insetto_gigante', 'oggetto_animato', 'spirito_draconico'];
-// Mancanze note, da completare: quando si aggiunge il testo, si toglie la voce da qui.
-const SENZA_DESCRIZIONE = { srd_5_1: [], srd_5_2_1: ['scudo', 'suggestione', 'trova_trappole', 'zona_di_verita', 'scudo_di_fuoco', 'trasmutare_roccia', 'sguardo_penetrante', 'visione_del_vero', 'tempesta_di_fuoco', 'vuoto_mentale'] };
-const SENZA_RARITA = { srd_5_1: [], srd_5_2_1: ["bracciali_dell'arciere", 'sfera_annientatrice', 'talismano_del_bene_puro'] };
 
 for (const ed of EDIZIONI) {
   test(ed + ': i mostri hanno i numeri che servono in combattimento', () => {
@@ -33,7 +30,7 @@ for (const ed of EDIZIONI) {
     assert.ok(s.length > 300);
     unici(s, 'incantesimi');
     for (const x of s) assert.ok(x.nome && x.livello >= 0 && x.livello <= 9, x.id);
-    assert.deepEqual(s.filter((x) => !x.descrizione).map((x) => x.id), SENZA_DESCRIZIONE[ed]);
+    assert.deepEqual(s.filter((x) => !x.descrizione).map((x) => x.id), []);
   });
 
   test(ed + ': gli oggetti magici hanno nome e rarità', () => {
@@ -41,6 +38,6 @@ for (const ed of EDIZIONI) {
     assert.ok(o.length > 200);
     unici(o, 'oggetti');
     for (const x of o) assert.ok(x.nome, x.id);
-    assert.deepEqual(o.filter((x) => !x.rarita).map((x) => x.id), SENZA_RARITA[ed]);
+    assert.deepEqual(o.filter((x) => !x.rarita).map((x) => x.id), []);
   });
 }
