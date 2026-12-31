@@ -10256,7 +10256,7 @@ const Generatori = {
           <div class="text-sm" style="margin-bottom:4px;"><strong>Ora sta facendo:</strong> <em>${hookSituazionale}</em></div>` : '';
 
     el.innerHTML = `
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--space-md);">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:var(--space-md);">
         <!-- Colonna sinistra: Ruolo narrativo -->
         <div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:var(--space-sm);">
